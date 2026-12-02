@@ -6,5 +6,5 @@ Interactive, browser-based rocket engine models.
 * **Thermal Rocket Explorer** (`thermal/`): nuclear, electrothermal, solar, beamed and antimatter thermal rockets.
 
 Each calculator is a single self-contained HTML file with its data embedded,
-so it also works offline: download `chemical/index.html` or `thermal/index.html`
+so it also works offline: download `chemical/ChemicalRocketExplorer.html` or `thermal/ThermalRocketExplorer.html`
 and open it in a browser.
