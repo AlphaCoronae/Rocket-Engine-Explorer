@@ -1,6 +1,6 @@
 # Rocket propulsion calculators
 
-Interactive, browser-based rocket engine models.
+Interactive, browser-based rocket engine models, available at https://alphacoronae.github.io/Rocket-Engine-Explorer/.
 
 * **Rocket Engine Explorer** (`chemical/`): chemical liquid-propellant engines.
 * **Thermal Rocket Explorer** (`thermal/`): nuclear, electrothermal, solar, beamed and antimatter thermal rockets.
