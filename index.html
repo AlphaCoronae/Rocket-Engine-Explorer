@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rocket propulsion calculators · Maxwell Nighswander</title>
-<meta name="description" content="Interactive rocket engine calculators: chemical engines with NASA CEA chemistry, and thermal rockets from nuclear to antimatter.">
+<meta name="description" content="Interactive rocket propulsion calculators: chemical engines with NASA CEA chemistry, thermal rockets from nuclear to antimatter, and electric propulsion from ion thrusters to plasma magnet sails.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,syste
 header{border-bottom:3px solid var(--ink);padding-bottom:18px}
 h1{font:800 clamp(32px,5vw,52px)/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0}
 .lede{color:var(--ink2);max-width:70ch;margin:10px 0 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;margin-top:32px}
 .card{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;overflow:hidden;text-decoration:none;color:inherit;background:var(--bg)}
 .card:hover{border-color:var(--ink)}
 .card:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
@@ -33,7 +33,7 @@ footer a{color:inherit}
 <div class="wrap">
   <header>
     <h1>Rocket propulsion calculators</h1>
-    <p class="lede">Interactive engine models that recompute as you move the controls: NASA CEA chemistry, nozzle and kinetic losses, feed cycles, and checks against real engines. They run entirely in the browser; nothing is sent anywhere.</p>
+    <p class="lede">Interactive propulsion models that recompute as you move the controls: NASA CEA chemistry, nozzle and kinetic losses, feed cycles, electric thrusters and their power plants, and checks against real hardware. They run entirely in the browser; nothing is sent anywhere.</p>
   </header>
   <div class="cards">
     <a class="card" href="chemical/ChemicalRocketExplorer.html">
@@ -51,6 +51,15 @@ footer a{color:inherit}
         <h2>Thermal Rocket Explorer</h2>
         <p>Heated-propellant rockets: nuclear (solid, particle-bed, liquid and gas core), resistojet and arcjet, solar, laser and microwave thermal, and antimatter.</p>
         <ul><li>Recombination kinetics and low-Reynolds nozzle losses</li><li>Power, mass and thrust-to-weight for every heat source</li><li>Validated against NERVA, SNRE and flight arcjets</li></ul>
+        <span class="go">Open the calculator →</span>
+      </div>
+    </a>
+    <a class="card" href="electric/ElectricPropulsionExplorer.html">
+      <img src="images/electric.png" alt="Electric Propulsion Explorer: solar arrays, power processing and an ion thruster with its readouts" loading="lazy">
+      <div class="body">
+        <h2>Electric Propulsion Explorer</h2>
+        <p>Ion, Hall, electrospray, MPD, VASIMR, pulsed inductive and a plasma magnet sail, on solar, radioisotope, fission, fusion or beamed power.</p>
+        <ul><li>Child–Langmuir grids, Hall utilization and MPD onset physics</li><li>Every kilogram of power plant, radiators and thruster wear-out</li><li>Payload against Isp; ion and Hall fits to flight thrusters</li></ul>
         <span class="go">Open the calculator →</span>
       </div>
     </a>

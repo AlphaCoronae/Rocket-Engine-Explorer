@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electric Propulsion Explorer</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering tool for trade studies, read like a test-stand run sheet
+   IDEA third member of the Rocket Engine Explorer family: same run sheet, but the cutaway shows power plant -> power processing -> thruster
+   PICTURE live section: power plant (arrays, reactor and radiators, RTG, receiver), power processing, tank and a thruster cutaway with its plume tinted by exhaust speed
+   COLOUR white sheet, black ink, propellant blue, electric power magenta, waste heat copper, exhaust violet; night: graphite sheet, same line colours lifted
+   TYPE Archivo expanded 800 for the title and big figures + Archivo for text
+   LAYOUT laptop: controls left, readouts + cutaway right, four charts below; phone: title, readouts, cutaway, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--panel:light-dark(#f4f3f1,#1b1c1e);--ink:light-dark(#121212,#ecebe8);--ink2:light-dark(#5d5d5d,#a3a19c);--rule:light-dark(#d9d7d2,#34363a);--cold:light-dark(#1f5fd1,#5f97ff);--src:light-dark(#a8327a,#ef7cc0);--beam:light-dark(#5b3fd0,#a996ff);--hot:light-dark(#b8661a,#f0a046);--warn:light-dark(#9a2a00,#ffb08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:800 clamp(30px,4.2vw,46px)/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0}
+h2{font:700 19px/1.25 Archivo,system-ui,sans-serif;margin:0 0 4px}
+p{margin:.3em 0}
+.lede{color:var(--ink2);max-width:74ch;margin-top:8px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:16px}
+.presetbox{display:grid;gap:4px}
+label{font-size:14px;color:var(--ink2)}
+.saverow{display:flex;gap:8px}
+.saverow input{flex:1}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.acts button{min-height:36px;padding:0 10px;font-size:14px}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);cursor:pointer;font:600 15px Archivo,system-ui,sans-serif;color:var(--ink)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--cold);outline-offset:2px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+select,input[type=number],input[type=text]{font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ink2);border-radius:6px;padding:9px 10px;min-height:44px;max-width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin-top:22px}
+.controls{display:grid;gap:14px;align-content:start}
+.ctl{display:grid;gap:2px}
+.ctl .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl.calc input[type=range]{opacity:.35}
+.ctl.calc output::after{content:" (calculated)";font-weight:400;color:var(--ink2);font-size:14px}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{font-size:14px;color:var(--ink2)}
+.hint.over{color:var(--warn);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--rule);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--rule);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-9px;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+.seg{display:flex;border:1px solid var(--ink2);border-radius:8px;overflow:hidden}
+.seg label{flex:1;text-align:center;cursor:pointer;color:var(--ink);font-size:15px}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:10px 4px;min-height:44px}
+.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--cold);outline-offset:-3px}
+details{border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--ink)}
+details[open] .tri{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){.tri{transition:transform .15s}}
+.sub{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-top:6px}
+.auto{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink2)}
+.auto input{width:20px;height:20px}
+button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px;border-bottom:1px solid var(--rule);padding-bottom:14px}
+.big{font:800 clamp(40px,5.6vw,68px)/1 Archivo,system-ui,sans-serif;font-stretch:110%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:.38em;font-weight:600;letter-spacing:0;margin-left:4px}
+.mid{font:700 26px/1.1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-size:14px;color:var(--ink2)}
+.vs{font-size:15px;margin-top:6px}
+.fig{position:relative;min-height:360px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Archivo,system-ui,sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.chartleg{margin-top:8px}
+.chartleg i{height:0;border-radius:0;background:none;border-top-style:solid}
+.chartleg i.dot{width:10px;height:10px;border:2.5px solid var(--ink);border-radius:50%;background:var(--bg)}
+.warns{margin:8px 0 0;padding:0;list-style:none;color:var(--warn);font-size:14px}
+.warns li::before{content:"Note: ";font-weight:700}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px;margin-top:8px}
+.chart .fig{min-height:280px}
+.wf{display:grid;gap:6px;margin-top:10px}
+.wfr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.wfr b{font-weight:600}
+.wft{position:relative;height:18px;background:var(--panel)}
+.wft div{position:absolute;top:0;bottom:0}
+.wfr .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars .wfr{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em}
+.bars .wfr.sel b{font-weight:800}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px}
+.foot{color:var(--ink2);font-size:14px;max-width:90ch}
+.bad{color:var(--warn);font-weight:700}
+.note{font-size:15px;max-width:80ch;margin-top:10px;padding-left:12px;border-left:3px solid var(--src)}
+.homebar{display:flex;justify-content:flex-end;margin:-8px 0 10px}
+.home{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--ink2);border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--bg)}
+.home:hover{border-color:var(--ink);background:var(--panel)}
+.home:focus-visible{outline:3px solid var(--cold, var(--ox, #1f5fd1));outline-offset:2px}
+[hidden]{display:none!important}
+@media(min-width:861px){#schemFig{min-height:460px}}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.results{order:-1}.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:8px}}
+@media(max-width:600px){#schemFig{min-height:260px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--ink2);text-align:left}th,td{padding:6px 4px}.wfr{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 4em}.mid{font-size:22px}}
+
+.adv-select{display:grid;gap:2px}
+.bars .wfr .v{width:auto}
+.bars .wfr.na b{color:var(--ink2);font-weight:400}
+.wfr .pct{color:var(--ink2);font-size:13px;margin-left:4px}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+#ppc .wfr,#cmp .wfr{grid-template-columns:minmax(0,12em) minmax(0,1fr) 4em}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="homebar" id="homeBar" hidden><a class="home" id="homeLink" href="../">← All calculators</a></div>
+  <div class="top">
+    <div>
+      <h1>Electric propulsion explorer</h1>
+      <p class="lede">Ion, Hall, electrospray, MPD, VASIMR, pulsed inductive and more, on solar, radioisotope, fission, fusion or beamed power. Thruster physics, power processing, every kilogram of the power plant and radiators, thruster wear-out and the payload you can actually deliver are recomputed as you move the controls.</p>
+    </div>
+    <div class="presetbox">
+      <label for="preset">Start from a real thruster or concept</label>
+      <select id="preset"></select>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="controls" id="controls">
+      <div class="ctl"><label for="plant">Power plant</label><select id="plant"></select></div>
+      <div class="ctl"><label for="thruster">Thruster</label><select id="thruster"></select></div>
+      <div class="ctl" id="propC"><label for="prop">Propellant</label><select id="prop"></select></div>
+      <div class="ctl" id="ispC"><div class="row"><label for="isp">Specific impulse</label><output id="ispO"></output></div><input type="range" id="isp" min="0" max="1000"><span class="hint" id="ispHint"></span></div>
+      <div class="ctl" id="sizeC"><span class="cap" id="sizeL">Size the system by</span>
+        <div class="seg" role="radiogroup" aria-labelledby="sizeL">
+          <label><input type="radio" name="size" value="power" checked><span>Power</span></label>
+          <label><input type="radio" name="size" value="thrust"><span>Thrust</span></label>
+        </div></div>
+      <div class="ctl" id="powC"><div class="row"><label for="pow">Electric power</label><output id="powO"></output></div><input type="range" id="pow" min="0" max="1000"></div>
+      <div class="ctl" id="thrC"><div class="row"><label for="thr">Total thrust</label><output id="thrO"></output></div><input type="range" id="thr" min="0" max="1000"></div>
+      <div class="ctl" id="unitC"><div class="row"><label for="unit">Power per thruster</label><output id="unitO"></output></div><input type="range" id="unit" min="0" max="1000"><span class="hint" id="unitHint"></span></div>
+      <div class="ctl" id="coilC"><div class="row"><label for="coil">Coil diameter</label><output id="coilO"></output></div><input type="range" id="coil" min="0" max="1000"><span class="hint">JOVE: two 9 m coils; its authors estimate ~40 m as the manufacturing limit for this kind of coil.</span></div>
+      <div class="ctl" id="niC"><div class="row"><label for="ni">Coil ampere-turns</label><output id="niO"></output></div><input type="range" id="ni" min="0" max="1000"><span class="hint" id="niHint"></span></div>
+      <div class="ctl"><div class="row"><label for="burn" id="burnL">Total thrusting time</label><output id="burnO"></output></div><input type="range" id="burn" min="0" max="1000"></div>
+      <div class="ctl"><div class="row"><label for="dv" id="dvL">Mission Δv</label><output id="dvO"></output></div><input type="range" id="dv" min="0" max="1000"></div>
+      <details id="adv">
+        <summary>Advanced Controls<span class="tri" aria-hidden="true"></span></summary>
+        <div class="controls" style="margin-top:6px" id="advBox">
+          <div class="ctl"><label for="tech">Component technology (mass model)</label><select id="tech"><option value="near">Near-term: today's materials and hardware</option><option value="future">Futuristic: Nanosystems diamondoid, room-temperature superconductors</option></select><span class="hint plaus" id="techHint"></span></div>
+          <div class="ctl" id="isoC"><label for="iso">Isotope</label><select id="iso"></select><span class="hint plaus">Pu-238: long-lived, the RTG standard. Am-241: cheaper, ~4× heavier per watt. Sr-90: fission by-product. Cm-244 and Po-210: hot but short-lived.</span></div>
+          <div id="advGen" class="controls"></div>
+        </div>
+      </details>
+      <button id="reset" type="button">Reset to the selected preset</button>
+      <div class="ctl savebox"><label for="saveName">Save this design as</label>
+        <div class="saverow"><input type="text" id="saveName" maxlength="80" placeholder="Name"><button id="saveBtn" type="button">Save</button></div>
+        <p class="cap" id="saveMsg" aria-live="polite"></p></div>
+    </div>
+
+    <div class="results">
+      <div class="sticky">
+        <div class="readout">
+          <div><div class="cap" id="ispL">Specific impulse</div><div class="big" id="ispV">–<small>s</small></div></div>
+          <div><div class="cap" id="fL">Thrust</div><div class="mid" id="fV">–</div><div class="cap" id="mdot"></div></div>
+          <div><div class="cap">Electric power</div><div class="mid" id="pwr">–</div><div class="cap" id="pwr2"></div></div>
+          <div><div class="cap">Specific mass α</div><div class="mid" id="alpha">–</div><div class="cap" id="mass"></div></div>
+        </div>
+      </div>
+      <p class="vs" id="vs"></p>
+      <div class="fig" id="schemFig"><svg id="schem" role="img" aria-label="Section through the system: power plant, power processing, tank and thruster"></svg></div>
+      <div class="legend"><span><i style="background:var(--src)"></i>Electric power</span><span><i style="background:var(--cold)"></i>Propellant</span><span><i style="background:var(--hot)"></i>Waste heat</span><span><i style="background:var(--beam)"></i>Exhaust</span></div>
+      <p class="note" id="srcNote"></p>
+      <ul class="warns" id="warns"></ul>
+      <div class="chart" style="margin-top:22px"><h2>Where the power goes</h2><p class="cap" id="wfCap">From the power plant's electric output to kinetic power in the exhaust</p><div class="wf" id="wf"></div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <div class="charts">
+    <div class="chart"><h2 id="effH">Efficiency against Isp</h2><p class="cap" id="effCap">This thruster and propellant at this power per thruster</p><div class="legend chartleg" id="effLeg"></div><div class="fig"><svg id="effC"></svg></div></div>
+    <div class="chart"><h2 id="plH">Payload against Isp</h2><p class="cap" id="plCap">Same power, thrusting time and Δv</p><div class="legend chartleg" id="plLeg"></div><div class="fig"><svg id="plC"></svg></div></div>
+    <div class="chart"><h2>Thrusters compared</h2><p class="cap" id="cmpCap">Payload fraction for this mission, each at its best Isp</p><div class="wf bars" id="cmp"></div></div>
+    <div class="chart"><h2>Power plants compared</h2><p class="cap" id="ppCap">Power plant mass per kW of electricity at this power</p><div class="wf bars" id="ppc"></div></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap two">
+  <div><h2>Power and mass</h2><div class="scroll"><table><tbody id="pm"></tbody></table></div></div>
+  <div><h2>Thruster and mission</h2><div class="scroll"><table><tbody id="geo"></tbody></table></div></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Saved designs</h2>
+  <p class="cap" id="storeNote">Checking where designs can be saved…</p>
+  <div class="tools"><button id="exportAll" type="button">Export all as a file</button><label class="filebtn">Import a design file<input type="file" id="importFile" accept=".json,application/json"></label></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Thruster and power</th><th class="n">Isp</th><th class="n">Thrust</th><th class="n">Power</th><th>Saved</th><th></th></tr></thead><tbody id="saved"></tbody></table></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Every thruster with published performance, against the model</h2>
+  <p class="cap">Each thruster at its published input power and Isp; the model predicts the thrust. Same defaults for every thruster; sources are in the project README.</p>
+  <div class="scroll"><table><thead><tr><th>Thruster</th><th>Status</th><th>Propellant</th><th class="n">Power</th><th class="n">Isp</th><th class="n">Model thrust</th><th class="n">Published</th><th class="n">Diff.</th><th class="n">Leave-one-out</th></tr></thead><tbody id="val"></tbody></table></div>
+  <p class="foot" id="calNote"></p>
+  <p class="foot">Preliminary-design accuracy. Gridded ion: two constants fitted (ion production cost per eV of ionisation energy, mass utilization) to five flight thrusters; grids are sized by the Child–Langmuir limit. Hall: three constants (current and mass utilization, and a channel-size scale) fitted to six thrusters. Every other family uses literature values and is checked, not fitted: MPD thrust from the Maecker formula plus an applied-field term, VASIMR and ECR from ionisation cost and coupling efficiencies, PIT and PPT from circuit coupling and frozen-flow losses. "Check" rows are not in any fit; some published powers include the power processing, so the model reads high there. Mass figures are parametric estimates for trades, not designs; reactor shields are sized for uncrewed spacecraft.</p>
+</div></div>
+
+<script>
+if (!window.claude && /^https?:$/.test(location.protocol)) document.getElementById("homeBar").hidden = false;
+</script>
+<script type="application/json" id="data-presets">[{"name":"NSTAR (Deep Space 1, Dawn)","thruster":"ion-dc","prop":"Xe","plant":"solar-tj","unitP":2300,"n":1,"burn":56000000.0,"dv":11000,"pub":{"P":2290,"T":0.0927,"isp":3120,"kind":"Flight"},"fit":"ion","note":"Throttle level TH15. Dawn's three NSTARs gave 11 km/s of Δv over 5.9 years of thrusting, the record until 2023.","isp":3120},{"name":"NEXT-C (DART)","thruster":"ion-dc","prop":"Xe","plant":"solar-flex","unitP":6900,"n":1,"burn":31500000.0,"dv":8000,"pub":{"P":6900,"T":0.236,"isp":4190,"kind":"Flight"},"fit":"ion","note":"NASA Glenn / Aerojet; 36 cm grids, life test past 900 kg of xenon. Flown on DART in 2021.","isp":4190},{"name":"XIPS-25 (Boeing 702)","thruster":"ion-dc","prop":"Xe","plant":"solar-tj","unitP":4300,"n":1,"burn":12000000.0,"dv":2000,"pub":{"P":4300,"T":0.165,"isp":3500,"kind":"Flight"},"fit":"ion","note":"25 cm xenon ion thruster for station-keeping and all-electric orbit raising on Boeing 702 satellites.","isp":3500},{"name":"QinetiQ T6 (BepiColombo)","thruster":"ion-dc","prop":"Xe","plant":"solar-tj","unitP":4500,"n":1,"burn":25000000.0,"dv":4000,"pub":{"P":4500,"T":0.145,"isp":4120,"kind":"Flight"},"fit":"ion","note":"22 cm Kaufman thruster; BepiColombo's MTM fires up to two at once on the way to Mercury.","isp":4120},{"name":"XIPS-13","thruster":"ion-dc","prop":"Xe","plant":"solar-tj","unitP":430,"n":1,"burn":10000000.0,"dv":500,"pub":{"P":430,"T":0.018,"isp":2585,"kind":"Flight"},"fit":"ion","note":"13 cm station-keeping thruster on Boeing 601HP satellites.","isp":2585},{"name":"HiPEP (JIMO, lab)","thruster":"ion-dc","prop":"Xe","plant":"fis-brayton","unitP":39300,"n":6,"burn":160000000.0,"dv":38000,"pub":{"P":39300,"T":0.67,"isp":9620,"kind":"Lab test, 2004","check":true},"note":"Rectangular-grid thruster for Prometheus/JIMO; Isp to 9600 s at 39 kW. Mission figures are illustrative.","isp":9620},{"name":"μ10 (Hayabusa)","thruster":"ion-rf","prop":"Xe","plant":"solar-tj","unitP":350,"n":3,"burn":130000000.0,"dv":2200,"pub":{"P":350,"T":0.008,"isp":3000,"kind":"Flight","check":true},"note":"Microwave (ECR) ion source, no hollow cathode; 40,000 hours in space on Hayabusa.","isp":3000},{"name":"ThrustMe NPT30-I2","thruster":"ion-rf","prop":"I2","plant":"solar-tj","unitP":55,"n":1,"burn":4000000.0,"dv":300,"pub":{"P":55,"T":0.0011,"isp":2400,"kind":"Flight (2020)","check":true},"note":"First iodine ion thruster in orbit (Beihangkongshi-1, 2020). Its 65 W includes the power processing, so the model reads high here.","isp":2400},{"name":"DS4G concept (ESA/ANU)","thruster":"ion-ds4g","prop":"Xe","plant":"fis-brayton","unitP":250000,"n":4,"burn":315000000.0,"dv":80000,"note":"Dual-stage four-grid ion engine; 2005 lab test reached 19,300 s. Here at 250 kW per thruster on a Brayton reactor for a fast outer-planet mission.","isp":15000},{"name":"SPT-100","thruster":"hall-spt","prop":"Xe","plant":"solar-tj","unitP":1350,"n":1,"burn":12000000.0,"dv":600,"pub":{"P":1350,"T":0.083,"isp":1600,"kind":"Flight"},"fit":"hall","note":"OKB Fakel; hundreds flown on geostationary satellites since 1994.","isp":1600},{"name":"PPS-1350 (SMART-1)","thruster":"hall-spt","prop":"Xe","plant":"solar-tj","unitP":1500,"n":1,"burn":18000000.0,"dv":3900,"pub":{"P":1500,"T":0.089,"isp":1650,"kind":"Flight"},"fit":"hall","note":"Safran; took ESA's SMART-1 from GTO to lunar orbit on 82 kg of xenon.","isp":1650},{"name":"SPT-140","thruster":"hall-spt","prop":"Xe","plant":"solar-flex","unitP":4500,"n":1,"burn":30000000.0,"dv":4800,"pub":{"P":4500,"T":0.29,"isp":1750,"kind":"Flight (Psyche)"},"fit":"hall","note":"Fakel/Aerojet; four on NASA's Psyche, launched 2023.","isp":1750},{"name":"BHT-200","thruster":"hall-spt","prop":"Xe","plant":"solar-tj","unitP":200,"n":1,"burn":5000000.0,"dv":200,"pub":{"P":200,"T":0.013,"isp":1390,"kind":"Flight (TacSat-2)"},"fit":"hall","note":"Busek's 200 W Hall thruster, first US Hall thruster in space (2006).","isp":1390},{"name":"BHT-600","thruster":"hall-spt","prop":"Xe","plant":"solar-tj","unitP":600,"n":1,"burn":8000000.0,"dv":500,"pub":{"P":600,"T":0.039,"isp":1530,"kind":"Flight"},"fit":"hall","note":"Busek 600 W class.","isp":1530},{"name":"Starlink V2 argon Hall","thruster":"hall-spt","prop":"Ar","plant":"solar-flex","unitP":4200,"n":1,"burn":5000000.0,"dv":600,"pub":{"P":4200,"T":0.17,"isp":2500,"kind":"Flight (2023)","check":true},"note":"SpaceX's in-house argon Hall thruster on Starlink V2 mini; argon is ~1% of the price of xenon. Figures as SpaceX released them.","isp":2500},{"name":"AEPS / HERMeS (Gateway PPE)","thruster":"hall-ms","prop":"Xe","plant":"solar-flex","unitP":12500,"n":3,"burn":60000000.0,"dv":5000,"pub":{"P":12500,"T":0.589,"isp":2800,"kind":"Qualification"},"fit":"hall","note":"Magnetically shielded 12.5 kW thruster; three on Gateway's Power and Propulsion Element.","isp":2800},{"name":"X3 nested Hall (lab)","thruster":"hall-spt","prop":"Xe","plant":"fis-brayton","unitP":102000,"n":2,"burn":40000000.0,"dv":7000,"pub":{"P":102000,"T":5.4,"isp":2650,"kind":"Lab test, 2017","check":true},"note":"University of Michigan three-channel nested Hall thruster; 5.4 N at 102 kW. Mission figures are illustrative.","isp":2650},{"name":"HEMPT 3050","thruster":"hempt","prop":"Xe","plant":"solar-tj","unitP":1500,"n":1,"burn":20000000.0,"dv":1000,"pub":{"P":1500,"T":0.05,"isp":3000,"kind":"Qualification","check":true},"note":"Thales HEMPT for SmallGEO-class platforms.","isp":3000},{"name":"D-55 TAL","thruster":"hall-tal","prop":"Xe","plant":"solar-tj","unitP":1350,"n":1,"burn":10000000.0,"dv":500,"pub":{"P":1350,"T":0.082,"isp":1600,"kind":"Flight","check":true},"note":"TsNIIMash anode-layer thruster, flown on Russian and US spacecraft.","isp":1600},{"name":"VHITAL bismuth concept","thruster":"hall-tal","prop":"Bi","plant":"fis-te","unitP":36000,"n":3,"burn":60000000.0,"dv":15000,"note":"Two-stage bismuth TAL (NASA/TsNIIMash, 2005) aimed at 8000 s; here at its single-stage operating point.","isp":3000},{"name":"MIT iEPS electrospray module","thruster":"espray","prop":"EMI","plant":"solar-tj","unitP":1,"n":8,"burn":5000000.0,"dv":300,"note":"Porous-glass emitter chips (480 per cm²) in pure-ion mode; ~74 µN per module at ~1.5 W.","isp":3000},{"name":"Enpulsion IFM Nano (FEEP)","thruster":"feep","prop":"In","plant":"solar-tj","unitP":40,"n":1,"burn":4000000.0,"dv":200,"pub":{"P":40,"T":0.00035,"isp":4000,"kind":"Flight","check":true},"note":"Indium crown emitter; flown on 100+ small satellites.","isp":4000},{"name":"EO-1 PPT","thruster":"ppt","prop":"PTFE","plant":"solar-tj","unitP":70,"n":1,"burn":300000.0,"dv":5,"pub":{"P":70,"T":0.00086,"isp":1150,"kind":"Flight (2002)","check":true},"note":"Teflon PPT used for pitch control on NASA's EO-1; up to 56 J per pulse.","isp":1150},{"name":"VASIMR VX-200","thruster":"vasimr","prop":"Ar","plant":"fis-brayton","unitP":200000,"n":1,"burn":16000000.0,"dv":8000,"pub":{"P":200000,"T":5.8,"isp":4900,"kind":"Lab test, 2011","check":true},"note":"Ad Astra's 200 kW (RF) argon test; 72% thruster efficiency on the RF power. Mission figures are illustrative.","isp":4900},{"name":"VASIMR 12 MW crewed Mars concept","thruster":"vasimr","prop":"H2","plant":"fis-rankine","unitP":2000000.0,"n":6,"burn":7800000.0,"dv":30000,"note":"Chang-Díaz's fast crewed Mars transfer: hydrogen at ~5000–30,000 s on 12 MWe. It needs a power plant near 1 kg/kW, which no fission design reaches near-term, so this preset uses the Futuristic technology level.","isp":15000,"tech":"future"},{"name":"Princeton/RIAME lithium AF-MPD","thruster":"mpd-af","prop":"Li","plant":"fis-rankine","unitP":500000,"n":2,"burn":60000000.0,"dv":20000,"pub":{"P":500000,"T":12.5,"isp":4500,"kind":"Lab tests, 1990s","check":true},"note":"Russian (MAI/RIAME) and Princeton lithium applied-field thrusters reported ~50–60% efficiency at 4000–5000 s near 0.5 MW.","isp":4500},{"name":"Self-field MPD, argon, 1 MW","thruster":"mpd-sf","prop":"Ar","plant":"fis-rankine","unitP":1000000.0,"n":4,"burn":30000000.0,"dv":12000,"pub":{"P":1000000,"T":30,"isp":1600,"kind":"Quasi-steady lab tests","check":true},"note":"Princeton benchmark-class argon MPD; ~20–25% efficiency at 1500–2000 s in quasi-steady tests.","isp":1600},{"name":"TRW PIT MkV","thruster":"pit","prop":"NH3","plant":"fis-brayton","unitP":200000,"n":2,"burn":30000000.0,"dv":15000,"pub":{"P":200000,"T":4.0,"isp":5000,"kind":"Single-pulse lab tests","check":true},"note":"4 kJ pulses on a 1 m coil; ~50% efficiency at 5000 s with ammonia. Continuous power is a projection from single pulses.","isp":5000},{"name":"Helicon/ECR CubeSat thruster","thruster":"ecr","prop":"Xe","plant":"solar-tj","unitP":50,"n":1,"burn":3000000.0,"dv":200,"note":"Electrodeless magnetic-nozzle thruster in the 50 W class.","isp":1200},{"name":"JOVE Wind Rider (16U cubesat)","thruster":"plasmamag","prop":"SW","plant":"solar-flex","unitP":1,"n":1,"isp":1,"burn":2073600,"dv":300000,"coilD":9,"NI":2500,"note":"Jupiter Observing Velocity Experiment (Freeze et al., PASP 2022): a 21.3 kg, 1300 W cubesat with two 9 m GdBCO coils at 80 K (112 A, 4 Hz rotating field) rides the 430 km/s solar wind to 300 km/s in 24 days and passes Jupiter about a month after launch."},{"name":"Wind Rider, 40 m coils","thruster":"plasmamag","prop":"SW","plant":"solar-flex","unitP":1,"n":1,"isp":1,"burn":2592000,"dv":350000,"coilD":40,"NI":12000,"note":"JOVE scaled to the ~40 m coil size its authors give as the manufacturing limit, pushing a heavier probe outward. Ampere-turns and payload are illustrative."},{"name":"Asteroid mass driver tug (O'Neill)","thruster":"massdriver","prop":"Reg","plant":"solar-thin","unitP":10000000.0,"n":1,"burn":31500000.0,"dv":3000,"note":"Gerard O'Neill's 1979 idea: a solar-powered coilgun throws asteroid rock to push the asteroid itself home.","isp":600},{"name":"Kilopower + Hall science probe","thruster":"hall-ms","prop":"Xe","plant":"fis-stirling","unitP":5000,"n":2,"burn":160000000.0,"dv":15000,"note":"10 kWe Kilopower-class reactor running magnetically shielded Hall thrusters for an outer-planet orbiter.","isp":2800},{"name":"Laser-beamed PV + DS4G","thruster":"ion-ds4g","prop":"Xe","plant":"laser-pv","unitP":250000,"n":40,"burn":31500000.0,"dv":100000,"note":"Brophy's NIAC (2017) concept: a 10 MW laser array beams power to a high-Isp ion vehicle for 100 km/s missions.","isp":30000,"tech":"future"},{"name":"D-³He fusion + VASIMR","thruster":"vasimr","prop":"H2","plant":"fus-dhe3","unitP":10000000.0,"n":10,"burn":31500000.0,"dv":150000,"note":"Speculative 100 MWe fusion-electric ship at the Futuristic technology level.","isp":20000,"tech":"future"}]</script>
+<script type="application/json" id="data-ep_calibration">{"results":[{"name":"NSTAR (Deep Space 1, Dawn)","fam":"ion","pct":-0.62,"looPct":-0.8},{"name":"NEXT-C (DART)","fam":"ion","pct":-2.53,"looPct":-4.15},{"name":"XIPS-25 (Boeing 702)","fam":"ion","pct":-1.64,"looPct":-2.06},{"name":"QinetiQ T6 (BepiColombo)","fam":"ion","pct":4.24,"looPct":6.81},{"name":"XIPS-13","fam":"ion","pct":0.62,"looPct":3.17},{"name":"SPT-100","fam":"hall","pct":5.89,"looPct":7.26},{"name":"PPS-1350 (SMART-1)","fam":"hall","pct":7.9,"looPct":9.8},{"name":"SPT-140","fam":"hall","pct":-1.64,"looPct":-2.34},{"name":"BHT-200","fam":"hall","pct":-2.06,"looPct":-13.21},{"name":"BHT-600","fam":"hall","pct":-0.51,"looPct":-0.63},{"name":"AEPS / HERMeS (Gateway PPE)","fam":"hall","pct":-8.69,"looPct":-11.8}],"ion":{"kDis":19.33,"etaM":0.8577},"hall":{"etaB":0.8761,"etaM":0.99,"sizeD":0.00363}}</script>
+
+<script>
+// ---- electric.js ----
+// Electric propulsion model: thruster physics per family, power plants, power
+// processing, mass, lifetime and a mission (payload) estimate. All analytic, SI
+// units throughout. Used by the web page and by calibration/calibrate.js.
+const EP = (() => {
+const G0 = 9.80665, QE = 1.602176634e-19, AMU = 1.66053907e-27, SIGMA = 5.670374e-8, MU0 = 4e-7 * Math.PI, EPS0 = 8.8541878e-12;
+
+// ---------- propellants ----------
+// M: mass of the accelerated particle (amu); Ei: first ionization (eV); Ed: dissociation per particle (eV)
+// util: mass utilization relative to xenon in discharge thrusters; tank: tankage / propellant mass (near-term)
+const PROPS = {
+  Xe:   { label: "Xenon", f: "Xe", M: 131.29, Ei: 12.13, Ed: 0, util: 1.00, tank: 0.10, store: "supercritical gas, ~1.6 g/cm³ at 150 bar" },
+  Kr:   { label: "Krypton", f: "Kr", M: 83.80, Ei: 14.00, Ed: 0, util: 0.92, tank: 0.18, store: "supercritical gas, ~0.9 g/cm³" },
+  Ar:   { label: "Argon", f: "Ar", M: 39.95, Ei: 15.76, Ed: 0, util: 0.85, tank: 0.30, store: "gas at 300 bar, or liquid at 87 K" },
+  I2:   { label: "Iodine", f: "I₂", M: 126.90, Ei: 10.45, Ed: 0.77, util: 0.97, tank: 0.05, store: "solid, sublimed by a heater; no pressure vessel" },
+  Hg:   { label: "Mercury", f: "Hg", M: 200.59, Ei: 10.44, Ed: 0, util: 1.00, tank: 0.04, store: "liquid; toxic, abandoned after SERT II" },
+  Bi:   { label: "Bismuth", f: "Bi", M: 208.98, Ei: 7.29, Ed: 0, util: 1.03, tank: 0.05, store: "solid, melted and vaporised at ~1000 K" },
+  Li:   { label: "Lithium", f: "Li", M: 6.94, Ei: 5.39, Ed: 0, util: 1.00, tank: 0.05, store: "solid, melted at 454 K" },
+  H2:   { label: "Hydrogen", f: "H₂", M: 1.008, Ei: 13.60, Ed: 2.24, util: 0.90, tank: 0.25, store: "liquid at 20 K (boil-off)" },
+  NH3:  { label: "Ammonia", f: "NH₃", M: 17.03, Ei: 10.07, Ed: 4.4, util: 0.90, tank: 0.08, store: "liquid at ~10 bar" },
+  H2O:  { label: "Water", f: "H₂O", M: 18.02, Ei: 12.62, Ed: 5.1, util: 0.85, tank: 0.04, store: "liquid; from ice anywhere in the Solar System" },
+  Cs:   { label: "Caesium", f: "Cs", M: 132.91, Ei: 3.89, Ed: 0, util: 1.00, tank: 0.05, store: "liquid metal at 302 K" },
+  In:   { label: "Indium", f: "In", M: 114.82, Ei: 5.79, Ed: 0, util: 1.00, tank: 0.05, store: "solid, melted at 430 K in the emitter" },
+  EMI:  { label: "Ionic liquid EMI-BF₄", f: "EMI-BF₄", M: 200, Ei: 0, Ed: 0, util: 1.00, tank: 0.05, store: "room-temperature ionic liquid, no vapour pressure" },
+  PTFE: { label: "Teflon (PTFE)", f: "PTFE", M: 50.0, Ei: 13.0, Ed: 5.0, util: 1.00, tank: 0.10, store: "solid bar, spring-fed" },
+  SW:   { label: "None: rides the solar wind", f: "solar wind", M: 0, Ei: 0, Ed: 0, util: 1, tank: 0, store: "no propellant; a few grams of gas seed the plasma bubble" },
+  Reg:  { label: "Regolith or any bulk solid", f: "regolith", M: 0, Ei: 0, Ed: 0, util: 1.00, tank: 0.02, store: "bagged or bucketed bulk solid (lunar soil, rock, waste)" },
+};
+
+// ---------- thrusters ----------
+// isp: [min, max] s; unit: power per thruster, [min, max] W; ppu: default power processing efficiency
+// ppuKg: power processing kg/kW (near-term); life: [kind, value] see lifeOf()
+const THRUSTERS = {
+  "ion-dc":  { group: "Electrostatic", label: "Gridded ion, DC discharge", family: "ion", props: ["Xe", "Kr", "Ar", "Hg"], isp: [1500, 10000], unit: [100, 50e3], def: { prop: "Xe", isp: 3100, unitP: 2300 },
+               ppu: 0.93, ppuKg: 5, rf: 1, gamma: null, life: ["grid", 8000],
+               note: "Kaufman/ring-cusp ion engine (NSTAR, NEXT, XIPS, T6). Ions made in a DC discharge are pulled through two closely spaced grids; the beam current is capped by space charge (Child–Langmuir), so thrust density is low and grids get large." },
+  "ion-rf":  { group: "Electrostatic", label: "Gridded ion, RF or microwave discharge", family: "ion", props: ["Xe", "Kr", "I2", "Ar"], isp: [1500, 8000], unit: [20, 20e3], def: { prop: "Xe", isp: 3200, unitP: 500 },
+               ppu: 0.90, ppuKg: 6, rf: 1.6, gamma: null, life: ["grid", 8000],
+               note: "Electrodeless ion source (RIT, μ10 on Hayabusa, ThrustMe NPT30-I2): no hollow-cathode discharge to wear out, which suits iodine, at the price of a higher ion production cost and an RF generator." },
+  "ion-ds4g":{ group: "Electrostatic", label: "Dual-stage four-grid ion (DS4G)", family: "ion", props: ["Xe", "Kr", "Ar"], isp: [5000, 40000], unit: [500, 500e3], def: { prop: "Xe", isp: 15000, unitP: 25e3 },
+               ppu: 0.94, ppuKg: 6, rf: 1, gamma: 0.99, ds4g: true, life: ["grid", 6000],
+               note: "ESA/ANU concept, lab-tested 2005: ions are extracted at a few kV across a tiny first gap, then accelerated through tens of kV in a second stage. Extraction no longer limits the beam, so very high Isp at useful thrust density." },
+  "hall-spt":{ group: "Electrostatic", label: "Hall thruster, unshielded (SPT)", family: "hall", props: ["Xe", "Kr", "Ar", "I2"], isp: [800, 3500], unit: [50, 150e3], def: { prop: "Xe", isp: 1600, unitP: 1350 },
+               ppu: 0.94, ppuKg: 3, gamma: 0.92, vLoss: 30, aux: 0.04, life: ["channel", 43000],
+               note: "Stationary plasma thruster (SPT-100, PPS-1350, BHT, Starlink). Electrons trapped by a radial magnetic field ionise the gas and set up the accelerating field in a ceramic annulus; erosion of the channel walls sets the life." },
+  "hall-ms": { group: "Electrostatic", label: "Hall thruster, magnetically shielded", family: "hall", props: ["Xe", "Kr"], isp: [1200, 4000], unit: [500, 300e3], def: { prop: "Xe", isp: 2800, unitP: 12500 },
+               ppu: 0.95, ppuKg: 2.5, gamma: 0.92, vLoss: 30, aux: 0.04, life: ["channel", 430000],
+               note: "Field lines shaped to keep energetic ions off the walls (H6MS, HERMeS → AEPS on Gateway): wall erosion falls ~100-fold, so life is set by the pole covers instead and lasts tens of thousands of hours." },
+  "hall-tal":{ group: "Electrostatic", label: "Anode-layer Hall thruster (TAL)", family: "hall", props: ["Xe", "Bi", "Kr"], isp: [1000, 4000], unit: [100, 200e3], def: { prop: "Xe", isp: 1700, unitP: 1350 },
+               ppu: 0.94, ppuKg: 3, gamma: 0.91, vLoss: 25, aux: 0.04, life: ["channel", 30000],
+               note: "Metal-walled Hall thruster with a very short acceleration layer (TsNIIMash D-55, D-80; VHITAL on bismuth). Bismuth condenses on cold surfaces, so it needs no tank pressure and is cheap, but contaminates the spacecraft." },
+  "hempt":   { group: "Electrostatic", label: "Cusped-field (HEMPT)", family: "hall", props: ["Xe", "Kr"], isp: [1000, 3500], unit: [100, 20e3], def: { prop: "Xe", isp: 3000, unitP: 1500 },
+               ppu: 0.94, ppuKg: 3, gamma: 0.85, vLoss: 45, aux: 0, etaBK: 1.0, life: ["channel", 350000], cusp: true,
+               note: "Thales HEMPT: stacked permanent-magnet cusps confine the electrons so the plasma barely touches the walls. Long life and no magnet power, with a wider plume than a Hall thruster." },
+  "espray":  { group: "Electrostatic", label: "Electrospray, ionic liquid", family: "espray", props: ["EMI"], isp: [300, 5000], unit: [0.2, 2000], def: { prop: "EMI", isp: 2500, unitP: 15 },
+               ppu: 0.85, ppuKg: 12, gamma: 0.90, life: ["hours", 5000],
+               note: "Ions or charged droplets field-evaporated from the tips of micro-machined emitters wetted by an ionic liquid (MIT iEPS, Accion TILE, Busek colloid thrusters on LISA Pathfinder). No ionisation cost and no gas feed, but tiny thrust per emitter." },
+  "feep":    { group: "Electrostatic", label: "Field-emission (FEEP), liquid metal", family: "feep", props: ["In", "Cs"], isp: [2000, 10000], unit: [1, 500], def: { prop: "In", isp: 4000, unitP: 40 },
+               ppu: 0.85, ppuKg: 12, gamma: 0.85, life: ["hours", 20000],
+               note: "Liquid indium or caesium pulled into Taylor cones on needles or crowns (Enpulsion IFM Nano, flown on 100+ cubesats). High Isp at a few kV, but droplets carry mass at low speed, which caps efficiency." },
+  "mpd-sf":  { group: "Electromagnetic", label: "Magnetoplasmadynamic, self-field", family: "mpd", props: ["Ar", "H2", "Li", "NH3"], isp: [1000, 12000], unit: [50e3, 30e6], def: { prop: "Ar", isp: 1800, unitP: 1e6 },
+               ppu: 0.97, ppuKg: 1, gamma: 0.90, vf: 40, af: false, life: ["hours", 1500],
+               note: "Coaxial arc of kiloamps: the current's own magnetic field pushes the plasma out (Lorentz force, thrust ∝ current²). Only efficient at megawatts; above the 'onset' current the anode starves and erodes." },
+  "mpd-af":  { group: "Electromagnetic", label: "Magnetoplasmadynamic, applied-field", family: "mpd", props: ["Li", "Ar", "H2"], isp: [1500, 10000], unit: [10e3, 5e6], def: { prop: "Li", isp: 4500, unitP: 200e3 },
+               ppu: 0.97, ppuKg: 1.2, gamma: 0.90, vf: 25, af: true, life: ["hours", 5000],
+               note: "An external solenoid adds swirl and a magnetic nozzle, so useful thrust comes at hundreds of kilowatts (Moscow Aviation Institute and RIAME lithium thrusters, Princeton LiLFA). Lithium vapour also lowers cathode erosion." },
+  "vasimr":  { group: "Electromagnetic", label: "VASIMR (helicon + ion-cyclotron)", family: "rf", props: ["Ar", "Kr", "Xe", "H2"], isp: [2000, 30000], unit: [10e3, 10e6], def: { prop: "Ar", isp: 4900, unitP: 200e3 },
+               ppu: 0.95, ppuKg: 2, gamma: 0.95, epsH: 80, etaAcc: 0.90, etaM: 0.95, magnet: true, radT: 500, radShare: 0.8, life: ["hours", 50000],
+               note: "Ad Astra VX-200: a helicon antenna ionises the gas, an ion-cyclotron antenna then heats the ions, and a superconducting magnetic nozzle turns their gyration into thrust. Electrodeless; the losses end up as heat in the magnet bore and must be radiated." },
+  "ecr":     { group: "Electromagnetic", label: "Electrodeless ECR or helicon, magnetic nozzle", family: "rf", props: ["Xe", "Kr", "Ar", "H2O"], isp: [500, 3000], unit: [10, 20e3], def: { prop: "Xe", isp: 1200, unitP: 50 },
+               ppu: 0.88, ppuKg: 8, gamma: 0.85, epsH: 250, etaAcc: 0.55, etaM: 0.80, magnet: false, life: ["hours", 30000],
+               note: "Microwave (ECR) or helicon-heated electrons expand through a permanent-magnet nozzle and drag the ions with them (ONERA ECRA, Phase Four). Simple and wear-free; efficiency so far 10–30%." },
+  "pit":     { group: "Electromagnetic", label: "Pulsed inductive (PIT)", family: "pit", props: ["NH3", "Ar", "H2O"], isp: [1500, 10000], unit: [1e3, 2e6], def: { prop: "NH3", isp: 5000, unitP: 200e3 },
+               ppu: 0.95, ppuKg: 2, gamma: 0.95, etaM: 0.85, radT: 350, radShare: 0.6, life: ["shots", 1e9],
+               note: "TRW PIT MkV: a puff of gas on a flat coil is ionised and expelled by a kilojoule current pulse; no electrodes touch the plasma. Efficiency needs pulses of several kJ, so it is a 100 kW–MW device." },
+  "ppt":     { group: "Electromagnetic", label: "Pulsed plasma, ablative Teflon (PPT)", family: "ppt", props: ["PTFE"], isp: [500, 1600], unit: [1, 300], def: { prop: "PTFE", isp: 1150, unitP: 70 },
+               ppu: 0.90, ppuKg: 8, gamma: 0.90, etaM: 0.35, life: ["shots", 2e7],
+               note: "A spark across a Teflon face ablates and accelerates a little plasma (LES-8/9, EO-1). Tiny, precise impulse bits and no tanks or valves, but most of the ablated mass leaves late and slowly." },
+  "plasmamag": { group: "Propellantless (solar wind)", label: "Plasma magnet sail (Wind Rider)", family: "sail", props: ["SW"], isp: [1, 1], unit: [1, 1e9], def: { prop: "SW", isp: 1, unitP: 1 },
+               ppu: 0.90, ppuKg: 2, life: ["none", 0], coilD: 9, NI: 2500,
+               note: "Slough's plasma magnet as flown in the JOVE/Wind Rider design (Freeze et al., PASP 2022): two 9 m superconducting coils driven as a rotating magnetic field at a few Hz inflate a plasma bubble tens of km across, which the solar wind pushes downwind. No propellant; thrust holds up with distance because the bubble swells as the wind thins. Only pushes away from the Sun, and never faster than the wind." },
+  "massdriver": { group: "Concepts", label: "Mass driver (coilgun reaction engine)", family: "massdriver", props: ["Reg"], isp: [200, 2000], unit: [10e3, 1e10], def: { prop: "Reg", isp: 600, unitP: 10e6 },
+               ppu: 0.95, ppuKg: 1, gamma: 1.0, radT: 400, radShare: 1, life: ["none", 0],
+               note: "O'Neill's 1970s reaction engine: a linear synchronous motor throws buckets of any bulk material, then brakes the buckets regeneratively. Low Isp but the propellant can be asteroid or lunar soil. Track length grows with the square of exhaust speed." },
+};
+
+// ---------- power plants ----------
+const ISOTOPES = {
+  "Pu-238": { wPerG: 0.40, halfLife: 87.7, form: "PuO₂" },
+  "Am-241": { wPerG: 0.10, halfLife: 432, form: "Am₂O₃" },
+  "Sr-90":  { wPerG: 0.22, halfLife: 28.8, form: "SrTiO₃ incl. Y-90" },
+  "Cm-244": { wPerG: 2.3, halfLife: 18.1, form: "Cm₂O₃" },
+  "Po-210": { wPerG: 120, halfLife: 0.379, form: "Po metal/alloy" },
+};
+const PLANTS = {
+  "solar-si":   { group: "Solar", kind: "solar", label: "Solar, silicon cells, rigid panels", cell: 0.14, tc: 0.0045, lilt: 0.35, areal: 3.5, range: [10, 3e4],
+                  note: "1970s–90s standard; ~40 W/kg at the array. Silicon loses efficiency fast with heat and with dim, cold light (LILT) beyond Mars." },
+  "solar-tj":   { group: "Solar", kind: "solar", label: "Solar, triple-junction GaAs, rigid panels", cell: 0.30, tc: 0.0022, lilt: 0.12, areal: 4.0, range: [10, 5e4],
+                  note: "Today's satellite standard on honeycomb panels; ~70–80 W/kg. Juno flew these to Jupiter (5.2 AU)." },
+  "solar-flex": { group: "Solar", kind: "solar", label: "Solar, triple-junction, flexible roll-out (ROSA, MegaFlex)", cell: 0.30, tc: 0.0022, lilt: 0.12, areal: 2.0, range: [1e3, 1e6],
+                  note: "Cells on a thin blanket unrolled on composite booms (ISS iROSA, Psyche, Gateway PPE); ~150 W/kg and scalable to hundreds of kW." },
+  "solar-thin": { group: "Solar", kind: "solar", label: "Solar, thin-film on polymer (CIGS/perovskite)", cell: 0.18, tc: 0.0030, lilt: 0.20, areal: 0.40, range: [1e3, 1e8],
+                  note: "Lower efficiency but an order of magnitude lighter per area: ~400 W/kg near-term, kW/kg with nanometre films. Radiation hardness still being proven." },
+  "rtg":        { group: "Radioisotope", kind: "isotope", label: "RTG (thermoelectric, GPHS/MMRTG)", conv: 0.065, convKg: 95, range: [10, 5e3],
+                  note: "No moving parts; powers Voyager, Cassini, Curiosity. ~6% conversion, so 15× more heat than electricity and ~5 W/kg." },
+  "srg":        { group: "Radioisotope", kind: "isotope", label: "Stirling radioisotope generator (ASRG)", conv: 0.26, convKg: 110, range: [50, 1e4],
+                  note: "Free-piston Stirling engines quadruple the conversion, so a quarter of the plutonium. Demonstrated 14 years of operation in the lab." },
+  "fis-stirling": { group: "Fission", kind: "fission", label: "Fission, Stirling (Kilopower)", conv: 0.25, Trad: 400, convKg: 60, range: [1e3, 1e5],
+                  note: "Small HEU-metal core, sodium heat pipes and Stirling converters; KRUSTY ran at 4 kWt in 2018. 1–10 kWe designs, ~1.5 t at 10 kWe." },
+  "fis-te":     { group: "Fission", kind: "fission", label: "Fission, thermoelectric (SP-100)", conv: 0.045, Trad: 800, convKg: 15, range: [1e4, 1e6],
+                  note: "Lithium-cooled fast reactor with thermoelectrics: inefficient but runs hot, so the radiator is small. SP-100: 100 kWe, ~4.6 t." },
+  "fis-thermionic": { group: "Fission", kind: "fission", label: "Fission, thermionic (TOPAZ)", conv: 0.08, Trad: 900, convKg: 10, range: [1e3, 1e5],
+                  note: "In-core thermionic diodes; TOPAZ flew twice on Soviet satellites (5 kWe, ~1 t). Hottest radiator of all." },
+  "fis-brayton":{ group: "Fission", kind: "fission", label: "Fission, closed Brayton (Prometheus/JIMO)", conv: 0.22, Trad: 450, convKg: 8, range: [3e4, 2e7],
+                  note: "Gas-cooled reactor driving He-Xe turbo-alternators; the JIMO design gave 200 kWe. Efficient, but heat must be rejected cool, so the radiator dominates." },
+  "fis-rankine":{ group: "Fission", kind: "fission", label: "Fission, potassium Rankine (MW-class)", conv: 0.20, Trad: 850, convKg: 4, range: [1e5, 1e8],
+                  note: "1960s SNAP-50 / MPRE heritage: boiling-potassium turbines, rejecting heat at ~850 K. The lightest studied path to multi-megawatt NEP." },
+  "fus-dhe3":   { group: "Fusion", kind: "fusion", label: "Fusion, D-³He with direct conversion (speculative)", conv: 0.60, Trad: 1000, range: [1e7, 1e10],
+                  note: "Aneutronic-leaning fusion with most energy in charged particles, converted directly to electricity. No such reactor exists; masses follow published space-reactor studies and are very uncertain." },
+  "laser-pv":   { group: "Beamed", kind: "beam", label: "Beamed laser to tuned PV cells", cell: 0.50, areal: 2.0, flux: 4000, link: 0.5, range: [100, 1e9],
+                  note: "A remote laser lights cells tuned to its wavelength (GaAs at ~808 nm reaches 50–68%). Only the receiver is carried." },
+  "microwave":  { group: "Beamed", kind: "beam", label: "Beamed microwave to a rectenna", cell: 0.80, areal: 0.5, flux: 1000, link: 0.5, range: [100, 1e9],
+                  note: "Rectifying antennas convert ~80% of a microwave beam, but beam spreading demands a huge transmitter for any distance." },
+};
+
+// ---------- component technology (mass model) ----------
+//  near: today's hardware. future: structure and machinery at Drexler's Nanosystems
+//  diamondoid strength (~50 GPa at 3.5 t/m3) and nanoscale electronics, with
+//  room-temperature superconductors (no cryostat, fields to 100 T). Physics-limited
+//  items are unchanged: reactor shielding, criticality, isotope W/g, cell and
+//  converter efficiencies, vacuum breakdown fields, ionisation costs.
+const TECH = {
+  near: { label: "Near-term", thrusterK: 1, ppuK: 1, ppuEffAdd: 0, radKgPerM2: 5, structFrac: 0.10, solarArealK: 1, convK: 1, housingK: 1, coreK: 1, pmadKgPerKW: 2,
+          tankK: 1, capJPerKg: 300, coilKgPerJ: 2e-4, cryoAux: 0.01, fieldMax: 20, lifeK: 1, gridDmax: 0.6, hallDmax: 1.0, emitterDensity: 5e6,
+          mdTrackKgPerM: 40, mdAccelG: 1000, mdEta: 0.85, pulseHz: 50, switchShots: 1e9, gapK: 1, fusionKgPerKW: 5 },
+  future: { label: "Futuristic", thrusterK: 0.2, ppuK: 0.02, ppuEffAdd: 0.04, radKgPerM2: 0.5, structFrac: 0.02, solarArealK: 0.1, convK: 0.15, housingK: 0.5, coreK: 0.5, pmadKgPerKW: 0.1,
+          tankK: 0.1, capJPerKg: 30000, coilKgPerJ: 2e-6, cryoAux: 0, fieldMax: 100, lifeK: 5, gridDmax: 2.0, hallDmax: 3.0, emitterDensity: 1e9,
+          mdTrackKgPerM: 3, mdAccelG: 20000, mdEta: 0.95, pulseHz: 1000, switchShots: 1e11, gapK: 0.5, fusionKgPerKW: 0.5 },
+};
+
+// Calibrated constants (overwritten by data/ep_calibration.json when present)
+const CAL0 = { ion: { kDis: 14.0, etaM: 0.85, gamma: 0.97 }, hall: { etaB: 0.85, etaM: 0.95, sizeD: 0.012, kIon: 2.0, G: 1.3e-3 } };
+
+const isF = Number.isFinite;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// Radiator: two-sided, emissivity 0.85, fin efficiency 0.85, 3 K sink
+const radFlux = T => 2 * 0.85 * SIGMA * Math.pow(T, 4) * 0.85;
+
+class ElectricModel {
+  constructor(cal) { this.cal = JSON.parse(JSON.stringify(CAL0)); if (cal) this.setCal(cal); }
+  setCal(c) { for (const k of ["ion", "hall"]) if (c[k]) Object.assign(this.cal[k], c[k]); }
+
+  // Isp range for this thruster and propellant (MPD self-field limited by onset)
+  ispRange(thId, propId) {
+    const th = THRUSTERS[thId], pr = PROPS[propId];
+    let [lo, hi] = th.isp;
+    if (th.family === "mpd" && !th.af) { const uci = Math.sqrt(2 * QE * pr.Ei / (pr.M * AMU)); hi = Math.min(hi, 2.6 * uci / G0 * 0.9); lo = Math.max(lo * 0.5, 0.5 * uci / G0); }
+    if (th.family === "mpd" && th.af && propId === "Ar") hi = Math.min(hi, 6000);
+    if (th.family === "rf" && propId === "H2") hi = th.isp[1] * 1.0;
+    if (th.family === "rf" && thId === "vasimr" && propId !== "H2") hi = Math.min(hi, propId === "Ar" ? 12000 : 9000);
+    return [lo, hi];
+  }
+
+  // ---------- per-thruster physics: one unit at thruster input power P (W) ----------
+  unit(d, P) {
+    const th = THRUSTERS[d.thruster], pr = PROPS[d.prop], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {};
+    const f = this["fam_" + th.family];
+    return f.call(this, th, pr, d.isp, P, a, K, d);
+  }
+
+  fam_ion(th, pr, isp, P, a, K) {
+    const c = this.cal.ion, M = pr.M * AMU, warn = [];
+    const gamma = th.gamma ?? c.gamma, etaM = a.etaM ?? clamp(c.etaM * pr.util, 0.3, 0.97);
+    const vb = isp * G0 / (gamma * etaM), Vb = M * vb * vb / (2 * QE);
+    const Va = Math.max(0.12 * Vb, 150);
+    // Child–Langmuir current density through the grids
+    const Emax = 3.5e6;  // V/m across the grid gap (vacuum breakdown, unchanged by technology)
+    let le = (a.gapMM ?? 1.4) * 1e-3 * K.gapK, Vext = Vb + Va;
+    if (th.ds4g) { Vext = Math.min(3000, Vb + Va); le = 0.8e-3 * K.gapK; }
+    const leMin = 2 * Vext / Emax;                      // the physical gap is ~half the effective length
+    if (le < leMin) le = leMin;
+    const jCL = 4 * EPS0 / 9 * Math.sqrt(2 * QE / M) * Math.pow(Vext, 1.5) / (le * le);
+    const jb = (a.perv ?? 0.3) * 0.67 * jCL;            // perveance margin × flatness × open area
+    const Ei = pr.Ei + pr.Ed;
+    let D = 0.3, epsB = 0, Ib = 0, Po = 0;
+    for (let k = 0; k < 40; k++) {
+      epsB = a.epsB ?? c.kDis * Ei * th.rf * (1 + 0.05 / D);
+      Po = 12 + 0.012 * P;                               // neutralizer, keepers, heaters, accel-grid drain
+      Ib = Math.max(0, (P - Po) / (Vb + epsB));
+      const A = Ib / jb, Dn = Math.sqrt(4 * A / Math.PI);
+      if (Math.abs(Dn - D) < 1e-6 * D) { D = Dn; break; }
+      D = Dn;
+    }
+    if (P <= Po) return { error: "Power per thruster is too low to run the neutralizer and heaters" };
+    const mdotI = Ib * M / QE, mdot = mdotI / etaM, T = gamma * mdotI * vb;
+    const pB = Ib * Vb;
+    const losses = [["Ion production (discharge)", Ib * epsB], ["Neutralizer, heaters, grid drain", Po],
+      ["Beam divergence, doubly charged ions", pB * (1 - gamma * gamma)], ["Unionized propellant", pB * gamma * gamma * (1 - etaM)]];
+    const dmax = K.gridDmax * (th.ds4g ? 1.5 : 1);
+    if (D > dmax) warn.push(`Grid diameter ${(D * 100).toFixed(0)} cm exceeds the ~${(dmax * 100).toFixed(0)} cm that can be kept flat at a ${(le / 2 * 1e3).toFixed(1)} mm gap: use more, smaller thrusters`);
+    if (!th.ds4g && Vb > 10000) warn.push(`Beam voltage ${(Vb / 1000).toFixed(1)} kV: single-stage grids arc above ~6–10 kV; a dual-stage (DS4G) design is needed`);
+    if (Vb < 300) warn.push(`Beam voltage only ${Vb.toFixed(0)} V: grids barely extract any current and ion production dominates`);
+    const thrM = (1 + 95 * D * D) * (th.ds4g ? 1.3 : 1) * K.thrusterK;
+    const area = Math.PI * D * D / 4;
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass: thrM,
+      knob: { label: "Beam voltage", text: Vb >= 1e4 ? (Vb / 1000).toFixed(1) + " kV" : Vb.toFixed(0) + " V" },
+      dims: { D, area, kind: "grid" }, detail: { Vb, Va, Ib, epsB, jb, etaM, gamma, le, perv: a.perv ?? 0.3 },
+      throughput: th.life[1] * area * K.lifeK };
+  }
+
+  fam_hall(th, pr, isp, P, a, K) {
+    const c = this.cal.hall, M = pr.M * AMU, warn = [];
+    const gamma = th.gamma, vLoss = a.vLoss ?? th.vLoss;
+    const Ei = pr.Ei + pr.Ed;
+    const G = c.G * Math.sqrt(pr.M / 131.29);          // anode mass flux limit, kg/m²/s
+    const aux = (th.aux ? th.aux * (K === TECH.future ? 0.4 : 1) : 0.015) * P;
+    const Pd = P - aux;
+    // Larger channels hold the gas longer (better ionisation) and lose less to the walls
+    let D = 0.1, etaB = 0, etaM = 0, mdot = 0, Ib = 0, v = 0, Vd = 0, fV = 1, etaV = 0.9;
+    for (let k = 0; k < 60; k++) {
+      const s = Math.max(0.2, 1 - c.sizeD * (th.cusp ? 0.5 : 1) / D);
+      etaM = a.etaM ?? clamp(c.etaM * s * pr.util, 0.3, 0.98);
+      v = isp * G0 / (gamma * etaM); Vd = M * v * v / (2 * QE) + vLoss; etaV = 1 - vLoss / Vd;
+      fV = Math.max(0.05, 1 - c.kIon * Ei / Vd) / (1 + Math.pow(Vd / 3000, 2));
+      etaB = a.etaB ?? clamp(c.etaB * (th.etaBK ?? 1) * s * fV, 0.05, 0.95);
+      const Id = Pd / Vd; Ib = etaB * Id;
+      mdot = Ib * M / QE / etaM;
+      const A = mdot / G, Dn = Math.sqrt(A / (0.18 * Math.PI));
+      if (Math.abs(Dn - D) < 1e-9) { D = Dn; break; }
+      D = 0.5 * (D + Dn);
+    }
+    const mdotI = Ib * M / QE, T = gamma * mdotI * v;
+    const losses = [["Magnets, cathode keeper", aux], ["Electron current to the anode", Pd * (1 - etaB)],
+      ["Acceleration voltage lost (ionisation, walls)", Ib * Vd * (1 - etaV)], ["Plume divergence, multiply charged ions", Ib * Vd * etaV * (1 - gamma * gamma)],
+      ["Unionized propellant", Ib * Vd * etaV * gamma * gamma * (1 - etaM)]];
+    const Do = D * 1.18 + 0.02;
+    if (Do > K.hallDmax) warn.push(`Channel ${Do.toFixed(2)} m across: above ~${K.hallDmax} m use nested channels (like the X3) or more thrusters`);
+    if (Vd > 1200) warn.push(`Discharge voltage ${Vd.toFixed(0)} V: above ~1000 V electron mobility rises and efficiency falls; erosion grows fast`);
+    if (Vd < 150) warn.push(`Discharge voltage only ${Vd.toFixed(0)} V: much of each ion's energy is ionisation cost`);
+    const mass = (2 + 350 * Math.pow(Do, 2.2)) * (th.cusp ? 1.2 : 1) * K.thrusterK;
+    const area = 0.18 * Math.PI * D * D;
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass,
+      knob: { label: "Discharge voltage", text: Vd.toFixed(0) + " V" },
+      dims: { D: Do, Dmean: D, area, kind: th.cusp ? "cusp" : "channel" }, detail: { Vd, etaB, etaV, vLoss, etaM, gamma, Id: Pd / Vd },
+      throughput: th.life[1] * area * K.lifeK };
+  }
+
+  fam_espray(th, pr, isp, P, a, K) {
+    const warn = [], gamma = th.gamma, etaE = 0.97, icpt = 0.03;
+    let mEff = 200 * AMU, etaP = 0.90, mode = "pure ion";
+    let v = isp * G0 / (gamma * Math.sqrt(etaP)), V = mEff * v * v / (2 * QE * etaE);
+    if (V < 1000) { mode = "droplet (colloid)"; etaP = 0.70; V = 1500; v = isp * G0 / (gamma * Math.sqrt(etaP)); mEff = 2 * QE * etaE * V / (v * v); }
+    if (V > 12000) warn.push(`Emitter voltage ${(V / 1000).toFixed(1)} kV: ionic liquids arc and emit erratically above ~10 kV`);
+    const Pfix = 0.05 + 0.03 * P;                          // heaters, neutralizer, extractor bias
+    const Pb = Math.max(0, P - Pfix), I = Pb / (V * (1 + icpt));
+    const mdot = I * mEff / QE, T = mdot * isp * G0;
+    const Iem = (mode === "pure ion" ? 0.3e-6 : 0.1e-6), n = I / Iem, area = n / (a.emitterDensity ?? K.emitterDensity);
+    const losses = [["Heaters, neutraliser, bias", Pfix], ["Current intercepted by the extractor", I * V * icpt],
+      ["Energy deficit, beam spreading", I * V * (1 - etaE * gamma * gamma)], ["Polydispersity, fragmentation", I * V * etaE * gamma * gamma * (1 - etaP)]];
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass: (0.08 + 0.02 * P / 10 + 300 * area) * K.thrusterK,
+      knob: { label: "Emitter voltage", text: (V / 1000).toFixed(2) + " kV, " + mode },
+      dims: { D: Math.sqrt(4 * area / Math.PI), area, kind: "emitters", emitters: n }, detail: { V, I, mode, mEff: mEff / AMU, density: a.emitterDensity ?? K.emitterDensity },
+      lifeHours: th.life[1] * K.lifeK };
+  }
+
+  fam_feep(th, pr, isp, P, a, K) {
+    const warn = [], M = pr.M * AMU, gamma = th.gamma, etaE = 0.95;
+    const etaM = a.etaM ?? (pr.f === "Cs" ? 0.6 : 0.40);
+    const vI = isp * G0 / (gamma * etaM * Math.sqrt(etaE)), V = M * vI * vI / (2 * QE);
+    const Pfix = Math.min(4, 0.3 + 0.1 * P) + 0.03 * P, I = Math.max(0, P - Pfix) / V;
+    const mdotI = I * M / QE, mdot = mdotI / etaM, T = mdot * isp * G0;
+    if (V > 15000) warn.push(`Needle voltage ${(V / 1000).toFixed(1)} kV is beyond FEEP practice (~4–12 kV)`);
+    const n = I / 50e-6, area = n / 2e5;
+    const pI = I * V;
+    const losses = [["Reservoir heater, neutraliser", Pfix], ["Energy deficit, beam spreading", pI * (1 - etaE * gamma * gamma)],
+      ["Droplets (mass leaving slowly)", pI * etaE * gamma * gamma * (1 - etaM)]];
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass: (0.3 + 0.02 * P) * K.thrusterK + 0.1,
+      knob: { label: "Needle voltage", text: (V / 1000).toFixed(2) + " kV" },
+      dims: { D: Math.max(0.02, Math.sqrt(4 * area / Math.PI)), area, kind: "emitters", emitters: n }, detail: { V, I, etaM },
+      lifeHours: th.life[1] * K.lifeK };
+  }
+
+  fam_mpd(th, pr, isp, P, a, K) {
+    const warn = [], M = pr.M * AMU, gamma = th.gamma, u = isp * G0;
+    const ra = clamp(0.03 * Math.sqrt(P / 1e5), 0.01, 1.5);
+    const b = MU0 / (4 * Math.PI) * (Math.log(4) + 0.75);
+    const B = th.af ? (a.field ?? Math.min(0.2, K.fieldMax)) : 0, kAF = 0.15;
+    const eFr = QE / M * (pr.Ei + pr.Ed) * 2.5;
+    const Vf = a.vf ?? (pr.f === "Li" ? th.vf * 0.8 : th.vf);
+    const auxF = th.af ? K.cryoAux : 0, Pp = P * (1 - auxF);
+    const e = 0.5 * u * u / (gamma * gamma) + eFr;
+    // b J² + kAF B ra J = mdot u,  Pp = e mdot + Vf J
+    const qa = b, qb = kAF * B * ra + u * Vf / e, qc = -u * Pp / e;
+    const J = (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa);
+    const mdot = Math.max(0, (Pp - Vf * J) / e), T = mdot * u;
+    const pJet = 0.5 * mdot * u * u;
+    const uci = Math.sqrt(2 * QE * pr.Ei / M), xi2 = b * J * J / (mdot * uci);
+    const sfShare = b * J * J / T;
+    if (!th.af && xi2 > 2.25) warn.push(`Above the onset current (J/J* = ${Math.sqrt(xi2).toFixed(2)}): the anode starves, voltage oscillates and electrodes erode rapidly`);
+    if (!th.af && xi2 < 0.3) warn.push("Far below onset: the arc mostly heats the gas (electrothermal), so efficiency is poor");
+    if (th.af && B > K.fieldMax) warn.push(`Field above the ${K.fieldMax} T reachable at this technology level`);
+    const losses = [["Electrode falls (anode and cathode)", Vf * J], ["Ionisation, excitation, radiation", eFr * mdot], ["Plume divergence and swirl", pJet * (1 / (gamma * gamma) - 1)]];
+    if (auxF) losses.unshift(["Magnet cryocooler", P * auxF]);
+    let magM = 0, Emag = 0;
+    if (th.af) { const rm = 3 * ra, L = 4 * ra; Emag = B * B / (2 * MU0) * Math.PI * rm * rm * L; magM = 5 + Emag * K.coilKgPerJ; }
+    const mass = (2 + 0.08 * P / 1000) * K.thrusterK + magM;
+    return { T, mdot, P, pJet, losses, warn, mass,
+      knob: { label: "Arc current", text: J >= 1000 ? (J / 1000).toFixed(1) + " kA" : J.toFixed(0) + " A" },
+      dims: { D: 2 * ra * 1.6, ra, kind: th.af ? "af" : "sf", B }, detail: { J, V: P / J, B, vf: Vf, xi: Math.sqrt(xi2), sfShare, Emag, magM },
+      lifeHours: th.life[1] * K.lifeK * (pr.f === "Li" ? 2 : 1) };
+  }
+
+  fam_rf(th, pr, isp, P, a, K) {
+    const warn = [], M = pr.M * AMU, gamma = th.gamma, etaM = a.etaM ?? th.etaM * (pr.f === "H₂" ? 0.95 : 1);
+    const v = isp * G0 / (gamma * etaM), Ek = 0.5 * M * v * v;
+    const epsH = (a.epsH ?? th.epsH * (pr.Ei + pr.Ed) / (th.magnet ? 15.76 : 12.13)) * QE;
+    const etaAcc = a.etaAcc ?? th.etaAcc;
+    const auxF = th.magnet ? K.cryoAux : 0, Pp = P * (1 - auxF);
+    const Nd = Pp / (epsH + Ek / etaAcc), mdotI = Nd * M, mdot = mdotI / etaM, T = gamma * mdotI * v;
+    const losses = [];
+    if (auxF) losses.push(["Magnet cryocooler", P * auxF]);
+    losses.push([th.magnet ? "Ionisation (helicon stage)" : "Ionisation, wall and radiation losses", Nd * epsH],
+      [th.magnet ? "Ion-cyclotron coupling" : "Electron-to-ion energy transfer", Nd * Ek * (1 / etaAcc - 1)],
+      ["Magnetic-nozzle detachment, divergence", Nd * Ek * (1 - gamma * gamma)], ["Unionized propellant", Nd * Ek * gamma * gamma * (1 - etaM)]);
+    let magM = 0, Emag = 0, B = 0, rb = 0, L = 0;
+    if (th.magnet) {
+      B = a.field ?? Math.min(2, K.fieldMax); rb = 0.15 * Math.cbrt(P / 2e5); L = 2.5 * Math.cbrt(P / 2e5);
+      Emag = B * B / (2 * MU0) * Math.PI * rb * rb * L; magM = 30 + Emag * K.coilKgPerJ;
+      // ion-cyclotron heating wants the ions' gyroradius well inside the bore
+      const vperp = v, rg = M * vperp / (QE * B);
+      if (rg > 0.5 * rb) warn.push(`Ion gyroradius ${(rg * 100).toFixed(0)} cm vs a ${(rb * 100).toFixed(0)} cm bore: raise the field or use a lighter propellant`);
+      if (B > K.fieldMax) warn.push(`Field above the ${K.fieldMax} T reachable at this technology level`);
+    }
+    const mass = th.magnet ? (200 * Math.cbrt(P / 2e5) + 0.3 * P / 1000) * K.thrusterK + magM : (0.4 + 0.004 * P) * K.thrusterK;
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass,
+      knob: th.magnet ? { label: "Ion energy after ICH", text: (Ek / QE).toFixed(0) + " eV" } : { label: "Ion energy", text: (Ek / QE).toFixed(0) + " eV" },
+      dims: { D: th.magnet ? 2 * rb : 0.03 + 0.1 * Math.sqrt(P / 1e3), L, kind: th.magnet ? "vasimr" : "ecr", B }, detail: { Ek: Ek / QE, epsH: epsH / QE, etaAcc, etaM, Emag, magM, B, rb },
+      lifeHours: th.life[1] * K.lifeK };
+  }
+
+  fam_pit(th, pr, isp, P, a, K) {
+    const warn = [], M = pr.M * AMU, gamma = th.gamma, etaM = a.etaM ?? th.etaM;
+    const Ep = a.pulseJ ?? 4000, etaC = 0.68 * (1 - Math.exp(-Ep / 1500));
+    const v = isp * G0 / (gamma * etaM), Ek = 0.5 * M * v * v, eFr = (pr.Ei + pr.Ed) * 3.5 * QE;
+    const Nd = etaC * P / (Ek + eFr), mdotI = Nd * M, mdot = mdotI / etaM, T = gamma * mdotI * v;
+    const f = P / Ep, fmax = a.pulseHz ?? K.pulseHz;
+    if (f > fmax) warn.push(`Needs ${f.toFixed(0)} pulses/s of ${(Ep / 1000).toFixed(1)} kJ; switches manage ~${fmax}/s: raise the pulse energy or use more thrusters`);
+    if (Ep < 1000) warn.push("Pulses under ~1 kJ couple poorly to the plasma current sheet");
+    const losses = [["Circuit and coil resistance, current-sheet leakage", (1 - etaC) * P], ["Dissociation, ionisation, radiation", Nd * eFr],
+      ["Divergence", Nd * Ek * (1 - gamma * gamma)], ["Gas not swept up by the sheet", Nd * Ek * gamma * gamma * (1 - etaM)]];
+    const Dc = 1.0 * Math.sqrt(Ep / 4000);
+    const mass = (2 * Ep / K.capJPerKg + 15 * Math.PI * Dc * Dc / 4 + 5) * (K === TECH.future ? 0.5 : 1);
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass,
+      knob: { label: "Pulse rate", text: f >= 10 ? f.toFixed(0) + " /s" : f.toFixed(2) + " /s" },
+      dims: { D: Dc, kind: "pit" }, detail: { Ep, f, fmax, etaC, bit: T / f },
+      lifeHours: (a.switchShots ?? K.switchShots) / f / 3600, heat: (1 - etaC) * P };
+  }
+
+  fam_ppt(th, pr, isp, P, a, K) {
+    const warn = [], M = pr.M * AMU, gamma = th.gamma, etaM = th.etaM, etaC = 0.33;
+    const Ep = a.pulseJ ?? 40;
+    const v = isp * G0 / (gamma * etaM), Ek = 0.5 * M * v * v, eFr = (pr.Ei + pr.Ed) * 4 * QE;
+    const Nd = etaC * P / (Ek + eFr), mdotI = Nd * M, mdot = mdotI / etaM, T = gamma * mdotI * v;
+    const f = P / Ep;
+    if (f > 5) warn.push(`${f.toFixed(1)} pulses/s: Teflon PPTs run at ~1–4 Hz to let the face cool; raise the pulse energy`);
+    const losses = [["Capacitor, electrode and circuit losses", (1 - etaC) * P], ["Ablation, dissociation, ionisation", Nd * eFr],
+      ["Divergence", Nd * Ek * (1 - gamma * gamma)], ["Late-time ablation (slow vapour)", Nd * Ek * gamma * gamma * (1 - etaM)]];
+    const mass = (3 + Ep / 30 * (K === TECH.future ? 0.01 : 1)) * (K === TECH.future ? 0.3 : 1);
+    return { T, mdot, P, pJet: T * T / (2 * mdot), losses, warn, mass,
+      knob: { label: "Impulse bit", text: (T / f * 1e6).toFixed(0) + " µN·s at " + (f >= 1 ? f.toFixed(1) : f.toFixed(2)) + " Hz" },
+      dims: { D: 0.05, kind: "ppt" }, detail: { Ep, f },
+      lifeHours: 2e7 / f / 3600 * K.lifeK };
+  }
+
+  fam_massdriver(th, pr, isp, P, a, K) {
+    const warn = [], u = isp * G0, eta = a.etaMD ?? K.mdEta;
+    const mdot = 2 * eta * P / (u * u), T = mdot * u;
+    const acc = (a.accelG ?? K.mdAccelG) * G0, L = u * u / (2 * acc);
+    const losses = [["Coil resistance, switching, bucket recovery", (1 - eta) * P]];
+    if (L > 20000) warn.push(`Track ${(L / 1000).toFixed(0)} km long: raise the acceleration or lower the exhaust speed`);
+    const mass = L * K.mdTrackKgPerM + 0.5 * P / 1000 * (K === TECH.future ? 0.05 : 1);
+    return { T, mdot, P, pJet: 0.5 * mdot * u * u, losses, warn, mass,
+      knob: { label: "Track length", text: L >= 1000 ? (L / 1000).toFixed(2) + " km" : L.toFixed(0) + " m" },
+      dims: { D: 1, L, kind: "md" }, detail: { L, acc, eta, slugRate: mdot / 1 },
+      lifeHours: Infinity, heat: (1 - eta) * P };
+  }
+
+  // ---------- plasma magnet sail ----------
+  // Bubble radius from pressure balance with a plasma-magnet field that falls as 1/r
+  // outside the coils (Slough): B(R)²/2μ0 = ρ(v_sw − v)²  =>  R = NI·sqrt(μ0 / 8p).
+  // Force = π R² p, which is independent of p (constant thrust) until R reaches a cap
+  // that scales with coil size and heliocentric distance. Ampere-turns calibrated so a
+  // 21.3 kg JOVE reaches 300 km/s in 24 days from 1 au (Freeze et al. 2022).
+  sailForce(s, r, v) {
+    const AU = 1.495978707e11, rho = s.n0 * 1.67262e-27 * (AU / r) ** 2, dvw = Math.max(0, s.vsw - v), p = rho * dvw * dvw;
+    if (p <= 0) return { F: 0, R: s.Rcap0 * r / AU };
+    const R = Math.min(s.NI * Math.sqrt(MU0 / (8 * p)), s.Rcap0 * r / AU);
+    return { F: Math.PI * R * R * p, R, p };
+  }
+  sailRun(s, m, tmax, keep = false) {
+    const AU = 1.495978707e11, N = keep ? 240 : 400, dt = tmax / N;
+    let r = s.r0, v = 0, t = 0; const traj = keep ? [[0, 0, r / AU, this.sailForce(s, r, v).F]] : null;
+    for (let i = 0; i < N; i++) {          // midpoint (RK2) steps
+      const a1 = this.sailForce(s, r, v).F / m, vm = v + a1 * dt / 2, rm = r + v * dt / 2;
+      const a2 = this.sailForce(s, rm, vm).F / m;
+      r += vm * dt; v = Math.min(v + a2 * dt, s.vsw); t += dt;
+      if (keep) traj.push([t, v, r / AU, this.sailForce(s, r, v).F]);
+    }
+    return { v, r: r / AU, traj };
+  }
+  evalSail(d) {
+    const th = THRUSTERS[d.thruster], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {}, AU = 1.495978707e11, warn = [];
+    const D = d.coilD ?? th.coilD, NI = d.NI ?? th.NI, au = a.au ?? 1;
+    const s = { NI, r0: au * AU, vsw: (a.vsw ?? 430) * 1e3, n0: (a.nsw ?? 3.3) * 1e6, Rcap0: (a.rcap ?? 100) * 1e3 * D / 9 };
+    const f0 = this.sailForce(s, s.r0, 0);
+    // drive power: JOVE-scaled (~600 W of its 1.3 kW at 1 au), ∝ (NI)² and the local plasma density
+    const Pdrive = (a.drive ?? 600) * (NI / 2500) ** 2 * (s.n0 / 3.3e6) / (au * au);
+    const Pcryo = K.cryoAux > 0 ? 25 + 2e-4 * Pdrive * 50 : 0;     // cryocooler input for the 80 K coils
+    const etaPPU = Math.min(0.995, a.ppuEff ?? (th.ppu + K.ppuEffAdd * (1 - th.ppu) / 0.07));
+    const Pbus = (Pdrive + Pcryo) / etaPPU;
+    const pl = this.plant(d, Pbus, d.burn); warn.push(...pl.warn);
+    const parts = { ...pl.parts };
+    parts["Power processing (RMF inverters)"] = Pbus / 1000 * (a.ppuKg ?? th.ppuKg * K.ppuK);
+    parts["Electronics radiator (330 K)"] = (Pbus - Pdrive - Pcryo) / radFlux(330) * (a.radKg ?? K.radKgPerM2);
+    const turns = NI / 112;
+    parts[`Superconducting coils (2 × ⌀ ${sigf(D)} m)`] = 2 * Math.PI * D * (0.0036 * turns + 0.03) * (K === TECH.future ? 0.1 : 1);
+    if (Pcryo) parts["Cryocooler (80 K)"] = 1.5 + 0.02 * Pcryo;
+    parts["Plasma source and seed gas"] = 0.5 * (K === TECH.future ? 0.3 : 1);
+    parts["Mounts, deployment and structure"] = K.structFrac * (parts[`Superconducting coils (2 × ⌀ ${sigf(D)} m)`] + parts["Power processing (RMF inverters)"]);
+    const total = Object.values(parts).reduce((x, y) => x + y, 0);
+    // mission: heaviest spacecraft that reaches the target speed within the operating time
+    const tmax = d.burn, target = d.dv;
+    const vAt = m => this.sailRun(s, m, tmax).v;
+    let m0 = NaN, payload, dvMax = vAt(total);
+    if (target < s.vsw * 0.999 && dvMax > target) {
+      let lo = total, hi = total * 2;
+      while (vAt(hi) > target && hi < 1e12) hi *= 4;
+      for (let k = 0; k < 50; k++) { const mid = Math.sqrt(lo * hi); if (vAt(mid) > target) lo = mid; else hi = mid; }
+      m0 = lo; payload = m0 - total;
+    } else payload = -total;
+    const run = this.sailRun(s, isF(m0) ? m0 : total, tmax, true);
+    if (target >= s.vsw * 0.999) warn.push(`A drag sail can't go faster than the solar wind (${(s.vsw / 1000).toFixed(0)} km/s here)`);
+    else if (!(payload > 0)) warn.push(`No payload: in ${fTs(tmax)} the bare sail reaches only ${(dvMax / 1000).toFixed(0)} km/s; give it longer, more ampere-turns or a lower target`);
+    if (D > 40) warn.push(`Coils ⌀ ${sigf(D)} m: JOVE's authors put the manufacturing limit near 40 m radius-class coils; this is an extrapolation`);
+    if (f0.R < 2000) warn.push(`Bubble only ${(f0.R / 1000).toFixed(1)} km across: below the ~1–2 km electron gyroradius the fluid picture fails`);
+    warn.push("Pushes only away from the Sun (downwind); steering is limited to ~10° angle of attack before the bubble capsizes");
+    const losses = [{ name: "Power processing", W: Pbus - Pdrive - Pcryo }];
+    if (Pcryo) losses.push({ name: "Cryocooler", W: Pcryo });
+    losses.push({ name: "Rotating-field drive, dissipated in the plasma", W: Pdrive });
+    const unit = { T: f0.F, mdot: 0, P: Pdrive, pJet: 0, losses: [], warn: [], mass: 0,
+      knob: { label: "Bubble at the start", text: "⌀ " + sigf(2 * f0.R / 1000) + " km" },
+      dims: { D, kind: "sail", R0: f0.R }, detail: { NI, turns, Pdrive, Pcryo, vsw: s.vsw, n0: s.n0, Rcap: s.Rcap0, p0: f0.p, drive: a.drive ?? 600 } };
+    return {
+      thruster: d.thruster, prop: d.prop, n: 1, unitP: Pdrive, units: 1, sets: 1, lifeH: Infinity, unit, sail: { ...s, D, run, F0: f0.F, R0: f0.R, tmax },
+      isp: Infinity, thrust: f0.F, mdot: 0,
+      power: { bus: Pbus, ppu: etaPPU, ppuLoss: Pbus - Pdrive - Pcryo, thruster: Pdrive + Pcryo, jet: 0, eff: 0, effThr: 0, label: pl.label, input: pl.input, plant: pl.x, thrHeat: 0 },
+      losses, mass: { parts, total, alpha: total / Pbus, plant: pl.total, tank: 0, ppuKgPerKW: parts["Power processing (RMF inverters)"] / (Pbus / 1000), radKg: a.radKg ?? K.radKgPerM2 },
+      mission: { mp: 0, m0: isF(m0) ? m0 : total, payload, frac: isF(m0) ? payload / m0 : -1, dvMax, ve: Infinity }, warnings: warn, ispRange: [1, 1],
+    };
+  }
+
+  // ---------- power plants: electric output Pe (W) ----------
+  plant(d, Pe, burn) {
+    const pl = PLANTS[d.plant], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {}, parts = {}, warn = [], x = { kind: pl.kind };
+    let input = Pe, waste = 0, Twaste = 0, label = "";
+    if (pl.kind === "solar") {
+      const au = a.au ?? 1, S = 1361 / (au * au);
+      let eta = pl.cell, Tc = 300;
+      for (let k = 0; k < 4; k++) { Tc = Math.pow(0.9 * S * (1 - eta) / (1.7 * SIGMA), 0.25); eta = pl.cell * Math.max(0.1, 1 - pl.tc * (Tc - 301)); }
+      const lilt = au > 1.5 ? Math.max(0.3, 1 - pl.lilt * Math.log10(au / 1.5) * 2) : 1;
+      eta *= lilt;
+      const perA = S * eta * 0.85 * 0.90;                       // packing, end-of-life degradation
+      const A = Pe / perA, areal = a.areal ?? pl.areal * K.solarArealK;
+      parts["Solar array (" + sigf(A) + " m²)"] = A * areal;
+      parts["Booms, gimbals, deployment"] = 0.2 * A * areal;
+      input = S * A; label = "Sunlight on the array";
+      Object.assign(x, { au, S, Tc, eta, A, perA, areal });
+      if (Tc > 420) warn.push(`Cells at ${Tc.toFixed(0)} K: arrays are tilted off the Sun this close in (not modelled), which costs area`);
+      if (au > 3) warn.push(`At ${au.toFixed(1)} AU sunlight is ${(100 / au / au).toFixed(1)}% of Earth's: arrays get huge`);
+    } else if (pl.kind === "isotope") {
+      const iso = ISOTOPES[a.isotope ?? "Pu-238"], Pt = Pe / pl.conv;
+      const fuel = Pt / iso.wPerG / 1000;
+      parts[(a.isotope ?? "Pu-238") + " fuel (" + iso.form + ")"] = fuel;
+      parts["Heat-source cladding and aeroshells"] = Pt / 1000 * 4 * K.housingK;
+      parts["Converters, housing, radiator fins"] = Pe / 1000 * pl.convKg * K.convK;
+      input = Pt; label = "Decay heat";
+      const eol = Math.pow(0.5, burn / 31557600 / iso.halfLife);
+      Object.assign(x, { iso: a.isotope ?? "Pu-238", fuel, half: iso.halfLife, eol });
+      if (eol < 0.8) warn.push(`Isotope power falls to ${(eol * 100).toFixed(0)}% by the end of the burn (sized at the start)`);
+    } else if (pl.kind === "fission") {
+      const conv = a.conv ?? pl.conv, Pt = Pe / conv, Trad = a.Trad ?? pl.Trad;
+      const rej = Pt - Pe, Arad = rej / radFlux(Trad);
+      parts["Reactor core and reflector"] = (150 + 2.5 * Math.pow(Pt / 1000, 0.75)) * K.coreK;
+      parts["Shadow shield (unchanged by technology)"] = 100 + 400 * Math.sqrt(Pt / 1e6);
+      parts["Power conversion"] = Pe / 1000 * pl.convKg * K.convK;
+      parts["Main radiator (" + sigf(Arad) + " m² at " + Trad.toFixed(0) + " K)"] = Arad * (a.radKg ?? K.radKgPerM2);
+      input = Pt; label = "Reactor thermal power";
+      Object.assign(x, { conv, Pt, Trad, Arad, rej });
+    } else if (pl.kind === "fusion") {
+      const conv = a.conv ?? pl.conv, Pf = Pe / conv, Trad = a.Trad ?? pl.Trad, rej = Pf - Pe, Arad = rej / radFlux(Trad);
+      parts["Fusion core, magnets and direct converter"] = (2000 + Pf / 1000 * K.fusionKgPerKW * 0.4) ;
+      parts["Neutron and X-ray shield"] = 200 + 100 * Math.sqrt(Pf / 1e6);
+      parts["Main radiator (" + sigf(Arad) + " m² at " + Trad.toFixed(0) + " K)"] = Arad * (a.radKg ?? K.radKgPerM2);
+      const he3 = Pf / 5.85e14 * 0.5;                                     // half the fusion power from D-³He
+      input = Pf; label = "Fusion power";
+      Object.assign(x, { conv, Pt: Pf, Trad, Arad, rej, he3 });
+    } else if (pl.kind === "beam") {
+      const cell = pl.cell + (K === TECH.future && d.plant === "laser-pv" ? 0.1 : 0), flux = a.flux ?? pl.flux, link = a.link ?? pl.link;
+      const A = Pe / (flux * cell), Tc = Math.pow(flux * (1 - cell) / (1.7 * SIGMA), 0.25);
+      parts[(d.plant === "laser-pv" ? "PV receiver" : "Rectenna") + " (" + sigf(A) + " m²)"] = A * pl.areal * (K === TECH.future ? 0.1 : 1);
+      if (Tc > 400) { const extra = flux * A * (1 - cell) - A * 1.7 * SIGMA * Math.pow(400, 4); parts["Receiver cooling radiator at 400 K"] = Math.max(0, extra) / radFlux(380) * (a.radKg ?? K.radKgPerM2); }
+      input = Pe / cell; label = "Beam power received";
+      Object.assign(x, { A, flux, link, transmitter: Pe / cell / link, Tc: Math.min(Tc, 400), cell });
+    }
+    parts["Cabling and power distribution"] = Pe / 1000 * K.pmadKgPerKW;
+    const total = Object.values(parts).reduce((s, v) => s + v, 0);
+    if (pl.range && (Pe < pl.range[0] * 0.5 || Pe > pl.range[1] * 2)) warn.push(`${pl.label.split(" (")[0].split(",")[0]} designs span ~${fWs(pl.range[0])}–${fWs(pl.range[1])}; outside that the mass scaling is an extrapolation`);
+    return { label, input, parts, total, warn, x };
+  }
+
+  // ---------- whole system ----------
+  // d: { thruster, prop, plant, isp, tech, sizeBy: "power"|"thrust", power (bus W), thrust (N), unitP (W per thruster), burn (s), dv (m/s), adv }
+  evaluate(d) {
+    const th = THRUSTERS[d.thruster], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {};
+    if (!th) throw new Error("unknown thruster");
+    if (!th.props.includes(d.prop)) throw new Error("propellant not used by this thruster");
+    if (th.family === "sail") return this.evalSail(d);
+    const etaPPU = Math.min(0.995, a.ppuEff ?? (th.ppu + K.ppuEffAdd * (1 - th.ppu) / 0.07));
+    const run = Pbus => {
+      const Pthr = Pbus * etaPPU, n = Math.max(1, Math.ceil(Pthr / d.unitP - 1e-9)), pu = Pthr / n;
+      let u = this.unit(d, pu);
+      if (!u.error && !(u.T > 0 && u.mdot > 0 && isF(u.T))) u = { error: "Too little power per thruster to run it: raise the power per thruster" };
+      return { Pbus, Pthr, n, pu, u };
+    };
+    let R;
+    if (d.sizeBy === "thrust") {
+      let Pb = d.thrust * d.isp * G0 / (2 * 0.5 * etaPPU);
+      for (let k = 0; k < 30; k++) {
+        R = run(Pb); if (R.u.error) break;
+        const Tt = R.u.T * R.n, ratio = d.thrust / Tt;
+        if (Math.abs(ratio - 1) < 1e-6) break;
+        Pb *= ratio;
+      }
+    } else R = run(d.power);
+    if (R.u.error) return { error: R.u.error };
+    const { Pbus, Pthr, n, pu, u } = R;
+    const T = u.T * n, mdot = u.mdot * n, pJet = u.pJet * n, ispOut = T / (mdot * G0);
+    const warnings = [...u.warn];
+    const ppuLoss = Pbus - Pthr;
+    const losses = [{ name: "Power processing", W: ppuLoss }, ...u.losses.map(([nm, w]) => ({ name: nm, W: w * n }))];
+    // mass
+    const pl = this.plant(d, Pbus, d.burn);
+    warnings.push(...pl.warn);
+    const parts = {};
+    for (const [k, v] of Object.entries(pl.parts)) parts[k] = v;
+    const ppuKg = Pbus / 1000 * (a.ppuKg ?? th.ppuKg * K.ppuK);
+    parts["Power processing units"] = ppuKg;
+    const ppuRad = ppuLoss / radFlux(330) * (a.radKg ?? K.radKgPerM2);
+    parts["Electronics radiator (330 K)"] = ppuRad;
+    let thrHeat = 0;
+    if (th.radT) { thrHeat = (u.heat ?? (u.P - u.pJet) * th.radShare) * n; parts[`Thruster waste-heat radiator (${th.radT} K)`] = thrHeat / radFlux(th.radT) * (a.radKg ?? K.radKgPerM2); }
+    // life and replacements
+    let lifeH = u.lifeHours;
+    if (u.throughput != null) lifeH = u.throughput / u.mdot / 3600;
+    const burnH = d.burn / 3600;
+    const sets = isF(lifeH) && lifeH > 0 ? Math.max(1, Math.ceil(burnH / lifeH - 1e-9)) : 1;
+    const units = n * sets;
+    parts[`Thrusters (${units}${sets > 1 ? `, ${n} at a time` : ""})`] = u.mass * units;
+    const mp = mdot * d.burn;
+    const tank = mp * PROPS[d.prop].tank * K.tankK;
+    parts["Propellant tanks and feed"] = tank;
+    const struct = K.structFrac * (u.mass * units + ppuKg + tank);
+    parts["Mounts, gimbals and structure"] = struct;
+    const total = Object.values(parts).reduce((s, v) => s + v, 0);
+    const alpha = (total - tank) / Pbus;      // kg/W, power and propulsion without tankage
+    // mission: payload for the Δv with this propellant load
+    const ve = ispOut * G0, mr = Math.exp(-d.dv / ve);
+    const m0 = mp / (1 - mr), payload = m0 - mp - total;
+    const dvMax = ve * Math.log((total + mp) / total);
+    const mission = { mp, m0, payload, frac: payload / m0, dvMax, ve };
+    if (payload <= 0) warnings.push(`No payload: in ${fTs(d.burn)} this system can only push itself to ${dvMax >= 1000 ? (dvMax / 1000).toFixed(1) + " km/s" : dvMax.toFixed(0) + " m/s"}; give it longer, more power or less Δv`);
+    const ispR = this.ispRange(d.thruster, d.prop);
+    if (pu < th.unit[0] * 0.999) warnings.push(`${fWs(pu)} per thruster is below the ~${fWs(th.unit[0])} this kind of thruster works at`);
+    if (pu > th.unit[1] * 1.001) warnings.push(`${fWs(pu)} per thruster is beyond the ~${fWs(th.unit[1])} demonstrated or credibly studied; use more thrusters`);
+    if (sets > 1) warnings.push(`Thruster life ~${fTs(lifeH * 3600)}: the burn needs ${sets} sets (${units} thrusters) run in turn`);
+    return {
+      thruster: d.thruster, prop: d.prop, n, unitP: pu, units, sets, lifeH, unit: u,
+      isp: ispOut, thrust: T, mdot,
+      power: { bus: Pbus, ppu: etaPPU, ppuLoss, thruster: Pthr, jet: pJet, eff: pJet / Pbus, effThr: pJet / Pthr, label: pl.label, input: pl.input, plant: pl.x, thrHeat },
+      losses, mass: { parts, total, alpha, plant: pl.total, tank, ppuKgPerKW: ppuKg / (Pbus / 1000), radKg: a.radKg ?? K.radKgPerM2 }, mission, warnings, ispRange: ispR,
+    };
+  }
+}
+
+function sigf(x, n = 3) { if (!isF(x)) return "–"; const a = Math.abs(x); if (a === 0) return "0"; const d = Math.max(0, n - 1 - Math.floor(Math.log10(a))); return x.toFixed(Math.min(d, 6)); }
+function fWs(x) { const s = [[1e9, "GW"], [1e6, "MW"], [1e3, "kW"], [1, "W"], [1e-3, "mW"]]; for (const [m, p] of s) if (Math.abs(x) >= m) return sigf(x / m) + " " + p; return sigf(x * 1e3) + " mW"; }
+function fTs(s) { return !isF(s) ? "unlimited" : s < 7200 ? sigf(s / 60) + " min" : s < 2 * 86400 ? sigf(s / 3600) + " h" : s < 365.25 * 86400 ? sigf(s / 86400) + " days" : sigf(s / 31557600) + " years"; }
+
+return { G0, QE, AMU, PROPS, THRUSTERS, PLANTS, ISOTOPES, TECH, CAL0, ElectricModel, radFlux };
+})();
+if (typeof module !== "undefined") module.exports = EP;
+
+</script>
+<script>
+{
+const { G0, PROPS, THRUSTERS, PLANTS, ISOTOPES, TECH, ElectricModel } = EP;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isF = Number.isFinite;
+const f0 = x => isF(x) ? x.toFixed(0) : "–", f1 = x => isF(x) ? x.toFixed(1) : "–", f2 = x => isF(x) ? x.toFixed(2) : "–";
+const sig = (x, n = 3) => { if (!isF(x)) return "–"; const a = Math.abs(x); if (a === 0) return "0"; const d = Math.max(0, n - 1 - Math.floor(Math.log10(a))); return x.toFixed(Math.min(d, 6)); };
+const unit = (x, u, steps) => { if (!isF(x)) return "–"; for (const [m, p] of steps) if (Math.abs(x) >= m) return sig(x / m) + " " + p + u; const [m, p] = steps.at(-1); return sig(x / m) + " " + p + u; };
+const SI = [[1e12, "T"], [1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"]];
+const fW = x => unit(x, "W", SI), fN = x => unit(x, "N", SI);
+const fKg = x => !isF(x) ? "–" : x >= 1e3 ? sig(x / 1e3) + " t" : x >= 1 ? sig(x) + " kg" : x >= 1e-3 ? sig(x * 1e3) + " g" : x >= 1e-6 ? sig(x * 1e6) + " mg" : sig(x * 1e9) + " µg";
+const fT = s => !isF(s) ? "unlimited" : s < 120 ? f0(s) + " s" : s < 7200 ? sig(s / 60) + " min" : s < 2 * 86400 ? sig(s / 3600) + " h" : s < 365.25 * 86400 ? sig(s / 86400) + " days" : sig(s / 31557600) + " years";
+const fV = v => v >= 1000 ? sig(v / 1000) + " km/s" : f0(v) + " m/s";
+const fTP = tp => tp >= 1e-3 ? sig(tp * 1e3) + " N/kW" : sig(tp * 1e6) + " mN/kW";
+const fM = x => x >= 1000 ? sig(x / 1000) + " km" : x >= 1 ? sig(x) + " m" : x >= 0.01 ? sig(x * 100) + " cm" : sig(x * 1000) + " mm";
+const PF = id => PROPS[id].f;
+const lc = t => t[0].toLowerCase() + t.slice(1);
+const PSHORT = { "solar-si": "Solar, silicon", "solar-tj": "Solar, triple-junction rigid", "solar-flex": "Solar, roll-out blanket", "solar-thin": "Solar, thin film", rtg: "RTG", srg: "Stirling radioisotope",
+  "fis-stirling": "Fission, Stirling", "fis-te": "Fission, thermoelectric", "fis-thermionic": "Fission, thermionic", "fis-brayton": "Fission, Brayton", "fis-rankine": "Fission, Rankine", "fus-dhe3": "Fusion, D-³He", "laser-pv": "Laser to PV †", microwave: "Microwave rectenna †" };
+const SHORT = { "ion-dc": "Ion, DC", "ion-rf": "Ion, RF", "ion-ds4g": "Ion, DS4G", "hall-spt": "Hall (SPT)", "hall-ms": "Hall, shielded", "hall-tal": "Hall, TAL", "hempt": "HEMPT", "espray": "Electrospray",
+  "feep": "FEEP", "plasmamag": "Plasma magnet sail", "mpd-sf": "MPD, self-field", "mpd-af": "MPD, applied-field", "vasimr": "VASIMR", "ecr": "ECR / helicon", "pit": "PIT", "ppt": "PPT", "massdriver": "Mass driver" };
+
+// Slider maps: [min, max, log?]
+const MAP = { pow: [0.1, 1e10, 1], thr: [1e-6, 1e5, 1], burn: [3600, 3.156e9, 1], dv: [10, 3e5, 1], coil: [1, 1000, 1], ni: [100, 1e6, 1] };
+const isSail = () => THRUSTERS[st.thruster].family === "sail";
+const toV = (m, t) => m[2] ? m[0] * Math.pow(m[1] / m[0], t / 1000) : m[0] + (m[1] - m[0]) * t / 1000;
+const toT = (m, v) => Math.round(1000 * (m[2] ? Math.log(v / m[0]) / Math.log(m[1] / m[0]) : (v - m[0]) / (m[1] - m[0])));
+const clampT = (m, v) => Math.min(1000, Math.max(0, toT(m, v)));
+
+let M, presets = [], CAL = {}, st, lastRes = null, lastD = null;
+
+// ---------- advanced controls (generated) ----------
+// show(st, th, pl) decides visibility; def(r, st) is the value the model used when the control is on "auto"
+const ADVC = [
+  { id: "ppuEff", label: "Power processing efficiency", m: [0.8, 0.995, 0], fmt: v => f1(100 * v) + "%", show: () => true, def: r => r.power.ppu,
+    hint: { near: "Hall and ion PPUs 0.92–0.95; RF generators 0.88–0.95; MW-class rectifiers for MPDs ~0.97.", future: "0.97–0.99 with nanoscale wide-bandgap power electronics." } },
+  { id: "ppuKg", label: "Power processing specific mass", m: [0.01, 30, 1], fmt: v => sig(v) + " kg/kW", show: () => true, def: r => r.mass.ppuKgPerKW,
+    hint: { near: "Ion 5–6 kg/kW (NSTAR 15 kg at 2.5 kW); Hall 2–3 kg/kW; MW rectifiers ~1 kg/kW; small electrospray units 10+ kg/kW.", future: "~0.02–0.1 kg/kW: nanoscale electronics; radiators then dominate." } },
+  { id: "radKg", label: "Radiator areal density", m: [0.05, 20, 1], fmt: v => sig(v) + " kg/m²", show: () => true, def: r => r.mass.radKg,
+    hint: { near: "Heat-pipe panels 3–8 kg/m²; pumped-loop panels 8–12 kg/m².", future: "0.2–1 kg/m²: diamondoid heat pipes and films." } },
+  { id: "au", label: "Distance from the Sun", m: [0.2, 30, 1], fmt: v => sig(v) + " AU", show: (s, th, pl) => pl.kind === "solar" || th.family === "sail", def: r => r.power.plant.au ?? (r.sail ? r.sail.r0 / 1.495978707e11 : 1),
+    hint: { all: "Mercury 0.39, Earth 1, Mars 1.52, asteroid belt ~2.7, Jupiter 5.2, Saturn 9.6 AU. Sunlight falls as 1/r²; cold, dim light also lowers cell efficiency." } },
+  { id: "areal", label: "Array areal density", m: [0.005, 10, 1], fmt: v => sig(v) + " kg/m²", show: (s, th, pl) => pl.kind === "solar", def: r => r.power.plant.areal,
+    hint: { near: "Rigid honeycomb panels 3–4 kg/m²; roll-out blankets 1.5–2.5; thin films on polymer 0.3–0.5.", future: "0.01–0.1 kg/m²: nanometre-thick cells on films stretched by diamondoid frames." } },
+  { id: "conv", label: "Conversion efficiency (electric / heat)", m: [0.02, 0.8, 0], fmt: v => f1(100 * v) + "%", show: (s, th, pl) => pl.kind === "fission" || pl.kind === "fusion", def: r => r.power.plant.conv,
+    hint: { all: "Thermoelectric 4–8%; thermionic 8–12%; Stirling 20–30%; Brayton 20–30%; Rankine 15–25%; fusion direct conversion 50–80%. Higher conversion usually means a colder, larger radiator." } },
+  { id: "Trad", label: "Radiator temperature", m: [300, 1500, 0], fmt: v => f0(v) + " K", show: (s, th, pl) => pl.kind === "fission" || pl.kind === "fusion", def: r => r.power.plant.Trad,
+    hint: { all: "Radiator area ∝ 1/T⁴. Stirling ~400 K, Brayton 400–500 K, thermoelectric ~800 K, Rankine ~850 K, thermionic ~900 K." } },
+  { id: "flux", label: "Beam flux at the receiver", m: [100, 1e6, 1], fmt: v => v >= 1e3 ? sig(v / 1e3) + " kW/m²" : f0(v) + " W/m²", show: (s, th, pl) => pl.kind === "beam", def: r => r.power.plant.flux,
+    hint: { all: "PV cells passively cooled to 400 K take ~3–5 kW/m² of laser light; more needs a cooling radiator. Rectennas ~0.1–2 kW/m²." } },
+  { id: "link", label: "Transmitter-to-receiver efficiency", m: [0.05, 1, 0], fmt: v => f0(100 * v) + "%", show: (s, th, pl) => pl.kind === "beam", def: r => r.power.plant.link,
+    hint: { all: "Space-to-space laser 0.5–0.9 at short range; drops as the spot outgrows the receiver. Only affects transmitter size." } },
+  { id: "vsw", label: "Solar wind speed", m: [250, 900, 0], fmt: v => f0(v) + " km/s", show: (s, th) => th.family === "sail", def: r => r.sail.vsw / 1000,
+    hint: { all: "JOVE assumes 430 km/s (22-year mean at 1 au; slow wind 340, fast streams 560–800). The sail can never outrun it." } },
+  { id: "nsw", label: "Solar wind density at 1 au", m: [0.5, 30, 1], fmt: v => sig(v) + " /cm³", show: (s, th) => th.family === "sail", def: r => r.sail.n0 / 1e6,
+    hint: { all: "JOVE: 3.3 protons/cm³ (22-year mean); falls as 1/r². Thrust barely depends on it while the bubble can swell; drive power does." } },
+  { id: "rcap", label: "Largest bubble radius at 1 au (9 m coils)", m: [10, 1000, 1], fmt: v => f0(v) + " km", show: (s, th) => th.family === "sail", def: r => r.sail.Rcap0 / 1000 / (r.sail.D / 9),
+    hint: { all: "Assumed to grow with coil size and with distance from the Sun. JOVE describes a plume of 60–100 km; 100 km at 1 au reproduces its 300 km/s in 24 days." } },
+  { id: "drive", label: "Drive power for JOVE's coils at 1 au", m: [50, 5000, 1], fmt: v => f0(v) + " W", show: (s, th) => th.family === "sail", def: r => r.unit.detail.drive,
+    hint: { all: "JOVE has 1300 W at 1 au for everything; ~600 W to the rotating field is this model's assumption. Scales with ampere-turns² and local plasma density." } },
+  // thruster-specific
+  { id: "gapMM", label: "Grid gap (effective, incl. apertures)", m: [0.3, 6, 1], fmt: v => f2(v) + " mm", show: (s, th) => th.family === "ion" && !th.ds4g, def: r => r.unit.detail.le * 1000,
+    hint: { all: "NSTAR ~1.4 mm effective (0.66 mm physical gap). The beam current falls as 1/gap²; the gap must open as voltage rises (~3.5 kV/mm breakdown)." } },
+  { id: "perv", label: "Fraction of the Child–Langmuir limit used", m: [0.05, 0.8, 0], fmt: v => f0(100 * v) + "%", show: (s, th) => th.family === "ion", def: r => r.unit.detail.perv,
+    hint: { all: "Flight thrusters run 25–40% of the space-charge limit for margin against grid impingement and erosion." } },
+  { id: "epsB", label: "Ion production cost", m: [50, 1000, 1], fmt: v => f0(v) + " eV/ion", show: (s, th) => th.family === "ion", def: r => r.unit.detail.epsB,
+    hint: { all: "DC ring-cusp xenon 140–200 eV/ion; RF 250–350; microwave 250–400. Small chambers lose more ions to the walls." } },
+  { id: "etaB", label: "Current utilization (ion / discharge current)", m: [0.3, 0.95, 0], fmt: v => f0(100 * v) + "%", show: (s, th) => th.family === "hall", def: r => r.unit.detail.etaB,
+    hint: { all: "The rest of the discharge current is electrons leaking to the anode. 0.7–0.8 small thrusters, 0.8–0.9 large ones." } },
+  { id: "vLoss", label: "Voltage lost before acceleration", m: [5, 120, 0], fmt: v => f0(v) + " V", show: (s, th) => th.family === "hall", def: r => r.unit.detail.vLoss,
+    hint: { all: "Cathode coupling and ionisation-zone potential, 20–40 V; a fixed loss, so higher discharge voltages waste less of it." } },
+  { id: "etaM", label: "Mass utilization (ionised share of the flow)", m: [0.2, 0.99, 0], fmt: v => f0(100 * v) + "%", show: (s, th) => ["ion", "hall", "rf", "pit", "feep"].includes(th.family), def: r => r.unit.detail.etaM ?? THRUSTERS[r.thruster].etaM,
+    hint: { all: "Xenon ion and Hall 0.85–0.95; krypton and argon lower. FEEP: the share of mass leaving as ions rather than slow droplets, 0.3–0.7." } },
+  { id: "emitterDensity", label: "Emitter density", m: [1e5, 1e11, 1], fmt: v => sig(v / 1e4) + " /cm²", show: (s, th) => th.family === "espray", def: r => r.unit.detail.density,
+    hint: { near: "Micro-machined porous chips: 100–500 emitters per cm².", future: "~10⁵ per cm² with nanometre-precise emitter arrays." } },
+  { id: "vf", label: "Electrode fall voltage", m: [5, 120, 0], fmt: v => f0(v) + " V", show: (s, th) => th.family === "mpd", def: r => r.unit.detail.vf,
+    hint: { all: "Anode + cathode falls 20–50 V; lithium lowers the cathode fall. This is the main loss at modest current." } },
+  { id: "field", label: "Magnetic field", m: [0.01, 100, 1], fmt: v => sig(v) + " T", show: (s, th) => (th.family === "mpd" && th.af) || th.magnet, def: r => r.unit.detail.B,
+    hint: { near: "Applied-field MPD 0.05–0.3 T; VASIMR 1–2 T from superconducting coils (cryocooled, 20 T is the lab record for big bores).", future: "Room-temperature superconductors: fields to ~100 T and no cryostat." } },
+  { id: "epsH", label: "Ionisation cost per ion", m: [20, 1000, 1], fmt: v => f0(v) + " eV", show: (s, th) => th.family === "rf", def: r => r.unit.detail.epsH,
+    hint: { all: "VX-200 helicon ~80–110 eV per argon ion; small ECR sources 200–500 eV per xenon ion (wall losses)." } },
+  { id: "etaAcc", label: "Heating-to-ion energy efficiency", m: [0.2, 0.99, 0], fmt: v => f0(100 * v) + "%", show: (s, th) => th.family === "rf", def: r => r.unit.detail.etaAcc,
+    hint: { all: "VASIMR ion-cyclotron coupling 0.85–0.95. ECR/helicon nozzles: electron energy reaching the ions, 0.4–0.7." } },
+  { id: "pulseJ", label: "Pulse energy", m: [1, 1e5, 1], fmt: v => v >= 1000 ? sig(v / 1000) + " kJ" : sig(v) + " J", show: (s, th) => th.family === "pit" || th.family === "ppt", def: r => r.unit.detail.Ep,
+    hint: { all: "PIT MkV 4 kJ (coupling needs ≳2 kJ). Teflon PPTs 5–100 J (EO-1: up to 56 J)." } },
+  { id: "pulseHz", label: "Highest pulse rate", m: [1, 1e4, 1], fmt: v => f0(v) + " /s", show: (s, th) => th.family === "pit", def: r => r.unit.detail.fmax,
+    hint: { near: "Solid-state and gas switches ~10–100 Hz at kJ.", future: "~1 kHz with nanostructured switches and capacitors." } },
+  { id: "accelG", label: "Bucket acceleration", m: [100, 1e5, 1], fmt: v => sig(v) + " g", show: (s, th) => th.family === "massdriver", def: r => r.unit.detail.acc / G0,
+    hint: { near: "O'Neill's designs 500–1800 g with aluminium buckets.", future: "~10⁴–10⁵ g with diamondoid buckets and coils." } },
+  { id: "etaMD", label: "Motor efficiency", m: [0.5, 0.99, 0], fmt: v => f0(100 * v) + "%", show: (s, th) => th.family === "massdriver", def: r => r.unit.detail.eta,
+    hint: { near: "0.8–0.9 with regenerative bucket braking.", future: "0.95+ with room-temperature superconducting drive coils." } },
+];
+const TECH_HINT = { near: "Today's power electronics, alloys, radiators, solar blankets and cryogenic superconducting magnets.",
+  future: "Structure, electronics, radiators, arrays and magnets at Nanosystems diamondoid strength (~50 GPa at 3.5 t/m³) with room-temperature superconductors. Reactor shields, criticality mass, isotope W/g, cell and converter efficiencies, ionisation costs and vacuum breakdown are physics and unchanged." };
+
+function buildAdv() {
+  $("advGen").innerHTML = ADVC.map(c => `<div class="ctl" id="${c.id}C"><div class="row"><label for="${c.id}">${esc(c.label)}</label><output id="${c.id}O"></output></div><input type="range" id="${c.id}" min="0" max="1000">` +
+    `<label class="auto"><input type="checkbox" id="${c.id}A" checked> Model default</label><span class="hint plaus" id="${c.id}H"></span></div>`).join("");
+}
+
+// ---------- state ----------
+const PLANT_KEYS = ["au", "areal", "conv", "Trad", "flux", "link", "isotope"], THR_KEYS = ["ppuEff", "ppuKg", "gapMM", "perv", "epsB", "etaB", "vLoss", "etaM", "emitterDensity", "vf", "field", "epsH", "etaAcc", "pulseJ", "pulseHz", "accelG", "etaMD"];
+function fromThruster(id, keep = {}) {
+  const th = THRUSTERS[id], dd = th.def;
+  const o = { preset: "", plant: "solar-tj", tech: "near", burn: 3.15e7, dv: 5000, sizeBy: "power", thrust: 0.1, coilD: 9, NI: 2500, adv: {}, ...keep,
+    thruster: id, prop: dd.prop, isp: dd.isp, unitP: dd.unitP, power: keep.power ?? dd.unitP / th.ppu };
+  if (th.family === "sail") { o.coilD = th.coilD; o.NI = th.NI; if (!(o.dv < 4e5) || o.dv < 2e4) o.dv = 3e5; if (o.burn > 3e7) o.burn = 24 * 86400; }
+  return o;
+}
+function fromPreset(p) {
+  const th = THRUSTERS[p.thruster];
+  const unitP = p.pub ? p.pub.P : p.unitP, n = p.n ?? 1;
+  return { preset: p.name, plant: p.plant, thruster: p.thruster, prop: p.prop, isp: p.isp, unitP, power: unitP * n / th.ppu, sizeBy: "power", thrust: 0.1,
+    burn: p.burn, dv: p.dv, tech: p.tech ?? "near", coilD: p.coilD ?? 9, NI: p.NI ?? 2500, adv: { ...(p.adv ?? {}) } };
+}
+function design(s) {
+  const d = { thruster: s.thruster, prop: s.prop, plant: s.plant, isp: s.isp, tech: s.tech, sizeBy: s.sizeBy, power: s.power, thrust: s.thrust, unitP: s.unitP * 1.0000001, burn: s.burn, dv: s.dv, coilD: s.coilD, NI: s.NI, adv: { ...s.adv } };
+  return d;
+}
+const ispMap = () => { const [a, b] = M.ispRange(st.thruster, st.prop); return [a, b, 1]; };
+const unitMap = () => { const u = THRUSTERS[st.thruster].unit; return [u[0] * 0.5, u[1] * 2, 1]; };
+function validState(x) { return x && typeof x === "object" && THRUSTERS[x.thruster] && PLANTS[x.plant] && PROPS[x.prop] && THRUSTERS[x.thruster].props.includes(x.prop) && isF(+x.isp) && isF(+x.power) && isF(+x.unitP); }
+
+// ---------- controls <-> state ----------
+function writeControls() {
+  const th = THRUSTERS[st.thruster], pl = PLANTS[st.plant], K = TECH[st.tech];
+  $("preset").value = st.preset; $("plant").value = st.plant; $("thruster").value = st.thruster; $("tech").value = st.tech;
+  $("prop").innerHTML = th.props.map(p => `<option value="${p}">${esc(PROPS[p].label)}${PROPS[p].f !== PROPS[p].label ? " (" + esc(PROPS[p].f) + ")" : ""}</option>`).join("");
+  $("prop").value = st.prop;
+  const im = ispMap(); st.isp = Math.min(Math.max(st.isp, im[0]), im[1]); $("isp").value = clampT(im, st.isp);
+  $("pow").value = clampT(MAP.pow, st.power); $("thr").value = clampT(MAP.thr, st.thrust); $("unit").value = clampT(unitMap(), st.unitP);
+  $("burn").value = clampT(MAP.burn, st.burn); $("dv").value = clampT(MAP.dv, st.dv);
+  $("coil").value = clampT(MAP.coil, st.coilD ?? 9); $("ni").value = clampT(MAP.ni, st.NI ?? 2500);
+  const sail = th.family === "sail";
+  for (const id of ["propC", "ispC", "sizeC", "powC", "thrC", "unitC"]) $(id).hidden = sail;
+  for (const id of ["coilC", "niC"]) $(id).hidden = !sail;
+  $("burnL").textContent = sail ? "Sail operating time" : "Total thrusting time"; $("dvL").textContent = sail ? "Target speed (downwind)" : "Mission Δv";
+  document.querySelector(`input[name=size][value=${st.sizeBy}]`).checked = true;
+  $("thrC").classList.toggle("calc", st.sizeBy !== "thrust"); $("powC").classList.toggle("calc", st.sizeBy !== "power");
+  $("techHint").textContent = TECH_HINT[st.tech];
+  $("isoC").hidden = pl.kind !== "isotope"; $("iso").value = st.adv.isotope ?? "Pu-238";
+  for (const c of ADVC) {
+    const box = $(c.id + "C"); box.hidden = !c.show(st, th, pl);
+    if (c.id === "field") c.m = [0.01, Math.max(1, K.fieldMax), 1];
+    $(c.id + "A").checked = st.adv[c.id] == null;
+    if (st.adv[c.id] != null) $(c.id).value = clampT(c.m, st.adv[c.id]);
+    $(c.id + "H").textContent = c.hint[st.tech] ?? c.hint.all ?? c.hint.near;
+  }
+}
+function readControls(e) {
+  const id = e?.target?.id;
+  if (id === "thruster") {
+    const keep = { plant: st.plant, tech: st.tech, burn: st.burn, dv: st.dv, sizeBy: st.sizeBy, thrust: st.thrust, power: st.power,
+      adv: Object.fromEntries(Object.entries(st.adv).filter(([k]) => PLANT_KEYS.includes(k) || k === "radKg")) };
+    const nt = $("thruster").value, th = THRUSTERS[nt];
+    st = fromThruster(nt, keep);
+    if (th.family !== "sail" && st.power < th.unit[0] / th.ppu) st.power = th.def.unitP / th.ppu;   // e.g. MPD needs at least tens of kW
+    st.unitP = Math.min(th.def.unitP, Math.max(th.unit[0], st.power * th.ppu));
+    writeControls(); return;
+  }
+  if (id === "plant") { st.plant = $("plant").value; for (const k of PLANT_KEYS) delete st.adv[k]; }
+  if (id === "tech") { st.tech = $("tech").value; for (const k of ["ppuEff", "ppuKg", "radKg", "areal", "field", "emitterDensity", "pulseHz", "accelG", "etaMD"]) delete st.adv[k]; }
+  if (id === "prop") { st.prop = $("prop").value; for (const k of ["etaM", "epsH", "epsB"]) delete st.adv[k]; }
+  if (id === "isp") st.isp = toV(ispMap(), +$("isp").value);
+  if (id === "iso") st.adv.isotope = $("iso").value;
+  if (id === "thr") document.querySelector("input[name=size][value=thrust]").checked = true;
+  if (id === "pow") document.querySelector("input[name=size][value=power]").checked = true;
+  const size = document.querySelector("input[name=size]:checked").value;
+  if (size !== st.sizeBy && lastRes && !lastRes.error) { st.power = lastRes.power.bus; st.thrust = lastRes.thrust; }
+  st.sizeBy = size;
+  if (id === "thr") st.thrust = toV(MAP.thr, +$("thr").value);
+  if (id === "pow") st.power = toV(MAP.pow, +$("pow").value);
+  if (id === "unit") st.unitP = toV(unitMap(), +$("unit").value);
+  if (id === "burn") st.burn = toV(MAP.burn, +$("burn").value);
+  if (id === "dv") st.dv = toV(MAP.dv, +$("dv").value);
+  if (id === "coil") st.coilD = toV(MAP.coil, +$("coil").value);
+  if (id === "ni") st.NI = toV(MAP.ni, +$("ni").value);
+  for (const c of ADVC) {
+    if (id === c.id) { st.adv[c.id] = toV(c.m, +$(c.id).value); $(c.id + "A").checked = false; }
+    if (id === c.id + "A") { if ($(c.id + "A").checked) delete st.adv[c.id]; else if (lastRes?.unit) { const v = c.def(lastRes, st); if (isF(v)) st.adv[c.id] = v; } }
+  }
+  if (id !== "preset") st.preset = "";
+  writeControls();
+}
+
+// ---------- solve ----------
+function solve() {
+  lastD = design(st);
+  try { lastRes = M.evaluate(lastD); } catch (err) { lastRes = { error: err.message }; }
+  if (!lastRes.error) { if (st.sizeBy !== "power") st.power = lastRes.power.bus; if (st.sizeBy !== "thrust") st.thrust = lastRes.thrust; }
+}
+const evalAt = over => { try { const r = M.evaluate({ ...lastD, ...over }); return r.error ? null : r; } catch (_) { return null; } };
+
+// ---------- drawing helpers ----------
+const svgSize = el => [el.clientWidth || 600, el.clientHeight || 340];
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+// Exhaust tint by Isp: copper (slow) -> xenon blue -> violet (fast)
+function plumeColor(isp) {
+  const s = [[300, [205, 120, 60]], [1500, [120, 140, 255]], [4000, [90, 110, 255]], [12000, [150, 95, 255]], [40000, [215, 160, 255]]];
+  if (isp <= s[0][0]) return `rgb(${s[0][1]})`;
+  for (let i = 0; i < s.length - 1; i++) if (isp <= s[i + 1][0]) { const t = Math.log(isp / s[i][0]) / Math.log(s[i + 1][0] / s[i][0]); return `rgb(${s[i][1].map((c, k) => Math.round(c + t * (s[i + 1][1][k] - c))).join(",")})`; }
+  return `rgb(${s.at(-1)[1]})`;
+}
+let NARROW = false;
+const sub = (...a) => NARROW ? "" : lab(...a);
+const lab = (x, y, t, a = "middle", extra = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="13" text-anchor="${a}" ${extra} style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(t)}</text>`;
+
+// ---------- the section drawing ----------
+function drawSchem() {
+  const svg = $("schem"); const [W, H] = svgSize(svg); const r = lastRes;
+  if (!r || r.error) { svg.innerHTML = `<text x="16" y="40" fill="var(--warn)">${esc(r?.error ?? "")}</text>`; return; }
+  const wide = W >= 560, cy = H * 0.5; NARROW = !wide;
+  const plW = wide ? Math.min(W * 0.34, 300) : W * 0.3;
+  const ppuX = plW + (wide ? 26 : 10), ppuW = wide ? 70 : 50, ppuH = 56;
+  const thrX = ppuX + ppuW + (wide ? 64 : 22), thrW = Math.min(W * 0.26, 220), thrH = Math.min(H * 0.42, 150);
+  let out = `<defs><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="${plumeColor(r.isp)}" stop-opacity=".85"/><stop offset="1" stop-color="${plumeColor(r.isp)}" stop-opacity="0"/></linearGradient>
+    <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>`;
+  // power plant
+  out += plantGlyph(r, 4, cy, plW - 8, H);
+  // power line plant -> PPU -> thruster
+  out += `<path d="M${plW - 2} ${cy}H${ppuX}" stroke="var(--src)" stroke-width="3" marker-end="url(#ar)"/>`;
+  out += `<rect x="${ppuX}" y="${cy - ppuH / 2}" width="${ppuW}" height="${ppuH}" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
+  out += lab(ppuX + ppuW / 2, cy - 4, "PPU", "middle", 'font-weight="700"') + lab(ppuX + ppuW / 2, cy + 14, f0(100 * r.power.ppu) + "%");
+  // PPU radiator fin
+  out += `<path d="M${ppuX + ppuW / 2} ${cy - ppuH / 2}V${cy - ppuH / 2 - 26}" stroke="var(--hot)" stroke-width="5"/>` + (wide ? lab(ppuX + ppuW / 2, cy - ppuH / 2 - 32, "waste " + fW(r.power.ppuLoss)) : "");
+  out += `<path d="M${ppuX + ppuW} ${cy}H${thrX}" stroke="var(--src)" stroke-width="3" marker-end="url(#ar)"/>`;
+  out += wide ? lab((ppuX + ppuW + thrX) / 2, cy - 9, fW(r.power.thruster)) : "";
+  // tank under the PPU feeding the thruster
+  const tkW = ppuW, tkH = Math.min(70, H * 0.2), tkY = cy + ppuH / 2 + 24;
+  if (wide && tkY + tkH < H - 18 && !isSail()) {
+    out += `<rect x="${ppuX}" y="${tkY}" width="${tkW}" height="${tkH}" rx="${tkW / 2.4}" fill="var(--cold)" fill-opacity=".14" stroke="var(--cold)" stroke-width="2"/>`;
+    out += lab(ppuX + tkW / 2, tkY + tkH / 2 + 5, PF(st.prop), "middle", 'font-weight="700"');
+    out += `<path d="M${ppuX + tkW} ${tkY + tkH / 2}H${thrX - 12}V${cy + thrH * 0.22}H${thrX - 1}" stroke="var(--cold)" stroke-width="2.5" fill="none" marker-end="url(#ar)"/>`;
+    out += lab(ppuX + tkW / 2, tkY + tkH + 16, fKg(r.mission.mp));
+  }
+  // thruster
+  out += thrusterGlyph(r, thrX, cy, thrW, thrH, W, H);
+  svg.innerHTML = out;
+}
+
+function plantGlyph(r, x0, cy, w, H) {
+  const pl = PLANTS[st.plant], x = r.power.plant, k = pl.kind;
+  let s = "";
+  const title = pl.label.split(" (")[0].replace(/^Solar, /, "").replace(/^Fission, /, "").replace(/^Beamed /, "");
+  if (k === "solar") {
+    // two wings with a cell grid, sun rays
+    const ww = w * 0.8, wh = Math.min(H * 0.26, 90), cx = x0 + w / 2;
+    for (const sg of [-1, 1]) {
+      const y = sg < 0 ? cy - 14 - wh : cy + 14;
+      s += `<rect x="${cx - ww / 2}" y="${y}" width="${ww}" height="${wh}" fill="var(--src)" fill-opacity=".12" stroke="var(--ink)" stroke-width="2"/>`;
+      const nc = 8, nr = 3;
+      for (let i = 1; i < nc; i++) s += `<line x1="${cx - ww / 2 + ww * i / nc}" x2="${cx - ww / 2 + ww * i / nc}" y1="${y}" y2="${y + wh}" stroke="var(--ink2)" stroke-width=".8"/>`;
+      for (let j = 1; j < nr; j++) s += `<line x1="${cx - ww / 2}" x2="${cx + ww / 2}" y1="${y + wh * j / nr}" y2="${y + wh * j / nr}" stroke="var(--ink2)" stroke-width=".8"/>`;
+    }
+    s += `<rect x="${cx - 4}" y="${cy - 14}" width="8" height="28" fill="var(--ink)"/>`;
+    s += `<path d="M${cx + ww / 2} ${cy}H${x0 + w}" stroke="var(--src)" stroke-width="3"/>`;
+    s += lab(cx, cy - 22 - wh, title, "middle", 'font-weight="700"');
+    s += sub(cx, cy + 30 + wh, sig(x.A) + " m² at " + sig(x.au) + " AU, cells " + f0(x.Tc) + " K");
+  } else if (k === "isotope") {
+    const cx = x0 + w / 2, rh = Math.min(H * 0.36, 120), rw = Math.min(w * 0.28, 60);
+    for (const sg of [-1, 1]) s += `<path d="M${cx + sg * rw / 2} ${cy - rh / 2}l${sg * rw * 0.55} 10V${cy + rh / 2 - 10}l${-sg * rw * 0.55} 10" fill="var(--hot)" fill-opacity=".2" stroke="var(--hot)" stroke-width="2"/>`;
+    s += `<rect x="${cx - rw / 2}" y="${cy - rh / 2}" width="${rw}" height="${rh}" rx="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>`;
+    s += `<rect x="${cx - rw / 4}" y="${cy - rh / 3}" width="${rw / 2}" height="${rh * 2 / 3}" rx="5" fill="var(--src)" fill-opacity=".3" stroke="var(--src)" stroke-width="2"/>`;
+    s += `<path d="M${cx + rw / 2 + rw * 0.55} ${cy}H${x0 + w}" stroke="var(--src)" stroke-width="3"/>`;
+    s += lab(cx, cy - rh / 2 - 10, title, "middle", 'font-weight="700"');
+    s += sub(cx, cy + rh / 2 + 20, fKg(x.fuel) + " " + x.iso + ", " + fW(r.power.input) + " heat");
+  } else if (k === "fission" || k === "fusion") {
+    // reactor, shadow shield, boom, radiator wings
+    const rx = x0 + 6, rr = Math.min(26, H * 0.08);
+    if (k === "fission") s += `<rect x="${rx}" y="${cy - rr}" width="${rr * 1.6}" height="${rr * 2}" rx="5" fill="var(--src)" fill-opacity=".25" stroke="var(--src)" stroke-width="2.5"/>`;
+    else s += `<ellipse cx="${rx + rr * 1.1}" cy="${cy}" rx="${rr * 1.1}" ry="${rr * 1.5}" fill="none" stroke="var(--src)" stroke-width="7" stroke-opacity=".45"/><ellipse cx="${rx + rr * 1.1}" cy="${cy}" rx="${rr * 0.4}" ry="${rr * 0.9}" fill="var(--bg)" stroke="var(--src)" stroke-width="2"/>`;
+    const shX = rx + rr * 2.4;
+    s += `<path d="M${shX} ${cy - rr * 1.1}L${shX + 14} ${cy - rr * 1.6}V${cy + rr * 1.6}L${shX} ${cy + rr * 1.1}Z" fill="var(--ink2)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    const bx0 = shX + 14, bx1 = x0 + w;
+    s += `<line x1="${bx0}" x2="${bx1}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="2"/>`;
+    // radiator wings inside the shield's shadow cone: area shown on the label
+    const rw = (bx1 - bx0) * 0.78, rh = Math.min(H * 0.3, 110), rX = bx0 + (bx1 - bx0) * 0.1;
+    for (const sg of [-1, 1]) {
+      s += `<path d="M${rX} ${cy - sg * 4}L${rX} ${cy - sg * rh * 0.55}L${rX + rw} ${cy - sg * rh}L${rX + rw} ${cy - sg * 4}Z" fill="var(--hot)" fill-opacity=".16" stroke="var(--hot)" stroke-width="2"/>`;
+      for (let i = 1; i < 6; i++) { const xx = rX + rw * i / 6; s += `<line x1="${xx}" x2="${xx}" y1="${cy - sg * 4}" y2="${cy - sg * (rh * 0.55 + (rh * 0.45) * i / 6)}" stroke="var(--hot)" stroke-width=".9"/>`; }
+    }
+    s += lab(x0 + w / 2, cy - rh - 10, title, "middle", 'font-weight="700"');
+    s += sub(x0 + w / 2, cy + rh + 20, fW(r.power.input) + (k === "fusion" ? " fusion" : " thermal") + ", radiator " + sig(x.Arad) + " m² at " + f0(x.Trad) + " K");
+  } else if (k === "beam") {
+    const cx = x0 + w * 0.55, rh = Math.min(H * 0.5, 170);
+    s += `<rect x="${cx - 6}" y="${cy - rh / 2}" width="12" height="${rh}" fill="var(--src)" fill-opacity=".2" stroke="var(--ink)" stroke-width="2"/>`;
+    for (const f of [-0.35, -0.12, 0.12, 0.35]) s += `<path d="M${x0} ${cy + f * rh * 1.2}L${cx - 8} ${cy + f * rh}" stroke="${st.plant === "laser-pv" ? "var(--warn)" : "var(--src)"}" stroke-width="2" stroke-dasharray="${st.plant === "laser-pv" ? "0" : "3 4"}"/>`;
+    s += `<path d="M${cx + 6} ${cy}H${x0 + w}" stroke="var(--src)" stroke-width="3"/>`;
+    s += lab(cx, cy - rh / 2 - 10, title, "middle", 'font-weight="700"');
+    s += sub(cx, cy + rh / 2 + 20, sig(x.A) + " m² receiver, transmitter " + fW(x.transmitter));
+  }
+  return s;
+}
+
+function thrusterGlyph(r, x0, cy, w, h, W, H) {
+  const th = THRUSTERS[st.thruster], u = r.unit, dm = u.dims, fam = th.family;
+  let s = "", exitX = x0 + w, exitR = h * 0.42;
+  const box = (x, y, ww, hh, rx = 8, fill = "var(--panel)") => `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="${rx}" fill="${fill}" stroke="var(--ink)" stroke-width="2.5"/>`;
+  if (fam === "ion") {
+    const bw = w * 0.78; exitX = x0 + bw;
+    s += `<path d="M${x0} ${cy - h * 0.3}Q${x0} ${cy - h / 2} ${x0 + bw * 0.25} ${cy - h / 2}H${exitX}V${cy + h / 2}H${x0 + bw * 0.25}Q${x0} ${cy + h / 2} ${x0} ${cy + h * 0.3}Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>`;
+    for (let i = 0; i < 4; i++) { const xx = x0 + bw * (0.3 + 0.17 * i); s += `<circle cx="${xx}" cy="${cy - h / 2 + 7}" r="4" fill="var(--ink2)"/><circle cx="${xx}" cy="${cy + h / 2 - 7}" r="4" fill="var(--ink2)"/>`; }
+    s += `<ellipse cx="${x0 + bw * 0.5}" cy="${cy}" rx="${bw * 0.32}" ry="${h * 0.3}" fill="var(--src)" fill-opacity=".14"/>`;
+    const ng = th.ds4g ? 4 : 2;
+    for (let i = 0; i < ng; i++) s += `<line x1="${exitX - 2 + i * 5}" x2="${exitX - 2 + i * 5}" y1="${cy - h / 2 + 4}" y2="${cy + h / 2 - 4}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+    exitX += ng * 5; exitR = h / 2 - 4;
+    s += `<circle cx="${exitX + 8}" cy="${cy + h / 2 + 10}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` + sub(exitX + 18, cy + h / 2 + 15, "neutraliser", "start");
+    s += lab(x0 + bw / 2, cy - h / 2 - 10, (th.ds4g ? "4 grids " : "grids ") + "⌀ " + fM(dm.D), "middle", 'font-weight="700"');
+    s += sub(x0 + bw / 2, cy + h / 2 + 34, u.knob.text + " beam");
+  } else if (fam === "hall") {
+    const bw = w * 0.6, ch = h * 0.16; exitX = x0 + bw;
+    s += box(x0, cy - h / 2, bw, h, 6);
+    for (const sg of [-1, 1]) {
+      const yc = cy + sg * h * 0.3;
+      s += `<rect x="${x0 + bw * 0.25}" y="${yc - ch / 2}" width="${bw * 0.75 + 1}" height="${ch}" fill="var(--src)" fill-opacity=".22" stroke="var(--ink)" stroke-width="1.5"/>`;
+      s += `<line x1="${x0 + bw * 0.25}" x2="${x0 + bw * 0.25}" y1="${yc - ch / 2}" y2="${yc + ch / 2}" stroke="var(--src)" stroke-width="4"/>`;
+    }
+    if (th.cusp) for (let i = 0; i < 3; i++) s += `<rect x="${x0 + bw * (0.3 + 0.22 * i)}" y="${cy - h * 0.12}" width="${bw * 0.14}" height="${h * 0.24}" fill="${i % 2 ? "var(--ink2)" : "var(--ink)"}"/>`;
+    else s += `<rect x="${x0 + bw * 0.3}" y="${cy - h * 0.14}" width="${bw * 0.7}" height="${h * 0.28}" fill="var(--ink2)"/>` + `<path d="M${x0 + bw * 0.4} ${cy - h * 0.14}v${h * 0.28}M${x0 + bw * 0.55} ${cy - h * 0.14}v${h * 0.28}M${x0 + bw * 0.7} ${cy - h * 0.14}v${h * 0.28}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    s += `<rect x="${exitX + 4}" y="${cy - h / 2 - 16}" width="22" height="9" rx="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` + sub(exitX + 30, cy - h / 2 - 8, "cathode", "start");
+    exitR = h * 0.38;
+    s += lab(x0 + bw / 2, cy - h / 2 - 22, (th.cusp ? "cusped field, " : "channel ") + "⌀ " + fM(dm.D), "middle", 'font-weight="700"');
+    s += sub(x0 + bw / 2, cy + h / 2 + 18, u.knob.text + " discharge");
+  } else if (fam === "espray" || fam === "feep") {
+    const bw = w * 0.4; exitX = x0 + bw;
+    s += box(x0, cy - h * 0.35, bw, h * 0.7, 4);
+    const n = 9;
+    for (let i = 0; i < n; i++) { const yy = cy - h * 0.3 + h * 0.6 * (i + 0.5) / n; s += `<path d="M${exitX - 14} ${yy - 5}L${exitX - 2} ${yy}L${exitX - 14} ${yy + 5}Z" fill="var(--cold)"/>`; }
+    s += `<line x1="${exitX + 4}" x2="${exitX + 4}" y1="${cy - h * 0.38}" y2="${cy + h * 0.38}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="3 4"/>`;
+    exitX += 4; exitR = h * 0.3;
+    s += lab(x0 + bw / 2, cy - h * 0.35 - 10, sig(dm.emitters, 2) + (fam === "feep" ? " needles" : " emitters"), "middle", 'font-weight="700"');
+    s += sub(x0 + bw / 2, cy + h * 0.35 + 18, u.knob.text);
+  } else if (fam === "mpd") {
+    const bw = w * 0.62; exitX = x0 + bw;
+    s += `<path d="M${x0} ${cy - h * 0.2}L${exitX} ${cy - h * 0.42}M${x0} ${cy + h * 0.2}L${exitX} ${cy + h * 0.42}" stroke="var(--ink)" stroke-width="5"/>`;
+    s += `<rect x="${x0 - 4}" y="${cy - h * 0.2}" width="8" height="${h * 0.4}" fill="var(--ink)"/>`;
+    s += `<path d="M${x0} ${cy - 5}H${x0 + bw * 0.55}L${x0 + bw * 0.6} ${cy}L${x0 + bw * 0.55} ${cy + 5}H${x0}Z" fill="var(--ink2)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    for (const f of [0.25, 0.45]) for (const sg of [-1, 1]) s += `<path d="M${x0 + bw * f} ${cy + sg * 5}Q${x0 + bw * (f + 0.12)} ${cy + sg * h * 0.2} ${x0 + bw * (f + 0.25)} ${cy + sg * (h * 0.2 + bw * (f + 0.25) / bw * h * 0.22)}" stroke="var(--src)" stroke-width="2" fill="none"/>`;
+    if (th.af) for (const sg of [-1, 1]) s += `<rect x="${x0 + bw * 0.15}" y="${sg < 0 ? cy - h / 2 - 16 : cy + h / 2}" width="${bw * 0.6}" height="16" rx="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>` ;
+    exitR = h * 0.42;
+    s += lab(x0 + bw / 2, cy - h / 2 - (th.af ? 24 : 8), "anode ⌀ " + fM(dm.D) + (th.af ? ", " + sig(dm.B) + " T coil" : ""), "middle", 'font-weight="700"');
+    s += sub(x0 + bw / 2, cy + h / 2 + (th.af ? 32 : 18), u.knob.text + " at " + f0(u.detail.V) + " V");
+  } else if (fam === "rf") {
+    const bw = w * (th.magnet ? 0.9 : 0.5), tr = th.magnet ? h * 0.18 : h * 0.22; exitX = x0 + bw;
+    s += `<rect x="${x0}" y="${cy - tr}" width="${bw}" height="${2 * tr}" fill="var(--src)" fill-opacity=".1" stroke="var(--ink)" stroke-width="2"/>`;
+    // antennas
+    s += `<path d="M${x0 + bw * 0.08} ${cy - tr - 4}l6 ${-8}l6 8l6 -8l6 8M${x0 + bw * 0.08} ${cy + tr + 4}l6 8l6 -8l6 8l6 -8" stroke="var(--src)" stroke-width="2" fill="none"/>`;
+    if (th.magnet) {
+      s += `<path d="M${x0 + bw * 0.45} ${cy - tr - 4}l6 -8l6 8l6 -8l6 8l6 -8l6 8M${x0 + bw * 0.45} ${cy + tr + 4}l6 8l6 -8l6 8l6 -8l6 8l6 -8" stroke="var(--src)" stroke-width="2" fill="none"/>`;
+      for (let i = 0; i < 5; i++) for (const sg of [-1, 1]) s += `<rect x="${x0 + bw * (0.04 + 0.19 * i)}" y="${sg < 0 ? cy - tr - 28 : cy + tr + 14}" width="${bw * 0.12}" height="14" rx="2" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8"/>`;
+      s += sub(x0 + bw * 0.13, cy + tr + 46, "helicon") + sub(x0 + bw * 0.55, cy + tr + 46, "ion cyclotron");
+    } else for (const sg of [-1, 1]) s += `<rect x="${exitX - 18}" y="${sg < 0 ? cy - tr - 16 : cy + tr}" width="16" height="16" fill="var(--ink2)"/>`;
+    for (const sg of [-1, 1]) s += `<path d="M${exitX} ${cy + sg * tr * 0.6}Q${exitX + 40} ${cy + sg * tr} ${exitX + 90} ${cy + sg * tr * 3}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>`;
+    exitR = tr;
+    s += lab(x0 + bw / 2, cy - tr - (th.magnet ? 36 : 22), th.magnet ? "bore ⌀ " + fM(dm.D) + ", " + sig(dm.B) + " T" : "magnetic nozzle", "middle", 'font-weight="700"');
+    if (!th.magnet) s += sub(x0 + bw / 2, cy + tr + 32, u.knob.text);
+  } else if (fam === "pit" || fam === "ppt") {
+    const bw = w * 0.45; exitX = x0 + bw;
+    s += box(x0, cy - h * 0.3, bw * 0.7, h * 0.6, 4);
+    s += lab(x0 + bw * 0.35, cy + 5, "caps");
+    if (fam === "pit") { s += `<rect x="${exitX - 8}" y="${cy - h / 2}" width="10" height="${h}" fill="var(--src)" fill-opacity=".3" stroke="var(--ink)" stroke-width="2"/>`; for (let i = 0; i < 7; i++) s += `<circle cx="${exitX - 3}" cy="${cy - h / 2 + h * (i + 0.5) / 7}" r="2.5" fill="var(--ink)"/>`; exitR = h / 2; }
+    else { s += `<path d="M${x0 + bw * 0.7} ${cy - h * 0.2}H${exitX + 10}M${x0 + bw * 0.7} ${cy + h * 0.2}H${exitX + 10}" stroke="var(--ink)" stroke-width="4"/><rect x="${x0 + bw * 0.7}" y="${cy - h * 0.14}" width="14" height="${h * 0.28}" fill="var(--cold)" fill-opacity=".5"/>`; exitX += 10; exitR = h * 0.2; }
+    s += lab(x0 + bw / 2, cy - h / 2 - 10, fam === "pit" ? "coil ⌀ " + fM(dm.D) : "Teflon PPT", "middle", 'font-weight="700"');
+    s += sub(x0 + bw / 2, cy + h / 2 + 18, (fam === "pit" ? sig(u.detail.Ep / 1000) + " kJ pulses, " : "") + u.knob.text);
+  } else if (fam === "sail") {
+    const R = Math.min(h * 0.95, (W - x0) * 0.42), cx = x0 + R + 10;
+    s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--beam)" fill-opacity=".08" stroke="var(--beam)" stroke-width="2" stroke-dasharray="6 5"/>`;
+    for (let i = 0; i < 3; i++) s += `<ellipse cx="${cx}" cy="${cy}" rx="${R * (0.35 + 0.2 * i)}" ry="${R * (0.18 + 0.12 * i)}" fill="none" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 4"/>`;
+    s += `<ellipse cx="${cx}" cy="${cy}" rx="16" ry="${Math.min(R * 0.25, 30)}" fill="none" stroke="var(--src)" stroke-width="3"/><ellipse cx="${cx}" cy="${cy}" rx="${Math.min(R * 0.25, 30)}" ry="9" fill="none" stroke="var(--src)" stroke-width="3"/>`;
+    for (const f of [-0.75, -0.4, 0, 0.4, 0.75]) s += `<path d="M${Math.max(x0 - 20, cx - R - 50)} ${cy + f * R}H${cx - R * Math.sqrt(1 - f * f) - 6}" stroke="var(--hot)" stroke-width="1.8" marker-end="url(#ar)"/>`;
+    s += lab(cx, cy - R - 10, "plasma bubble ⌀ " + sig(2 * r.sail.R0 / 1000) + " km at start (not to scale)", "middle", 'font-weight="700"');
+    s += sub(cx, cy + R + 18, "two ⌀ " + sig(dm.D) + " m coils, " + f0(u.detail.NI) + " A-turns");
+    s += lab(Math.max(x0 - 18, cx - R - 48), cy - R * 0.75 - 8, "solar wind " + f0(r.sail.vsw / 1000) + " km/s", "start");
+    return s;
+  } else if (fam === "massdriver") {
+    const bw = Math.min(W - x0 - 40, w * 1.4); exitX = x0 + bw;
+    s += `<line x1="${x0}" x2="${exitX}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="3"/>`;
+    for (let i = 0; i < 14; i++) s += `<ellipse cx="${x0 + bw * (i + 0.5) / 14}" cy="${cy}" rx="3" ry="${h * 0.18}" fill="none" stroke="var(--src)" stroke-width="2"/>`;
+    for (let i = 0; i < 4; i++) { const xx = x0 + bw * (0.1 + 0.25 * i); s += `<rect x="${xx}" y="${cy - 7}" width="12" height="14" rx="3" fill="var(--cold)" fill-opacity=".6"/>`; }
+    s += lab(x0 + bw / 2, cy - h * 0.18 - 12, "track " + u.knob.text, "middle", 'font-weight="700"');
+    for (let i = 0; i < 5; i++) s += `<circle cx="${exitX + 14 + i * 22}" cy="${cy}" r="${4 - i * 0.4}" fill="${plumeColor(r.isp)}"/>`;
+    return s;
+  }
+  // plume
+  const Lp = Math.min(Math.max(W - exitX - 6, 40), 260), yb = Math.min(exitR * 1.6, H * 0.45);
+  s = `<path fill="url(#pl)" d="M${exitX} ${cy - exitR} Q${exitX + Lp * 0.4} ${cy - (exitR + yb) / 2} ${exitX + Lp} ${cy - yb} L${exitX + Lp} ${cy + yb} Q${exitX + Lp * 0.4} ${cy + (exitR + yb) / 2} ${exitX} ${cy + exitR}Z"/>` + s;
+  s += lab(Math.min(W - 6, exitX + Lp - 4), cy - 8, fV(r.isp * G0) + " exhaust", "end");
+  if (r.n > 1) s += lab(Math.min(W - 6, exitX + Lp - 4), cy + 18, "× " + r.n + " thrusters", "end", 'font-weight="700"');
+  return s;
+}
+
+// ---------- charts ----------
+function legend(el, items) {
+  el.innerHTML = items.map(it => it.dot ? `<span><i class="dot"></i>${esc(it.label)}</span>`
+    : `<span><i style="border-top-width:${it.w ?? 2}px;border-top-color:${it.color};border-top-style:${it.dash === "dotted" ? "dotted" : it.dash ? "dashed" : "solid"}"></i>${esc(it.label)}</span>`).join("");
+}
+function drawWaterfall() {
+  const r = lastRes; if (!r || r.error) { $("wf").innerHTML = ""; return; }
+  const top = r.power.bus, rows = [["Electric power", top, 0, "ink"]];
+  let lvl = top;
+  for (const l of r.losses) { if (l.W / top < 0.0005) continue; rows.push([l.name, lvl, l.W, "loss"]); lvl -= l.W; }
+  if (!r.sail) rows.push(["Jet power", r.power.jet, 0, "res"]);
+  $("wfCap").textContent = r.sail ? "The thrust comes from the solar wind's momentum: electric power only sustains the plasma bubble, and all of it ends up as heat" : "From the power plant's electric output to kinetic power in the exhaust";
+  const pc = v => 100 * v / top;
+  $("wf").innerHTML = rows.map(([n, t, loss, k]) => {
+    const bar = k === "loss" ? `<div style="left:${pc(t - loss)}%;width:${Math.max(0.6, pc(loss))}%;background:var(--hot)"></div>`
+      : `<div style="left:0;width:${pc(t)}%;background:${k === "res" ? "var(--ink)" : "var(--ink2)"}"></div>`;
+    return `<div class="wfr"><b>${esc(n)}</b><div class="wft">${bar}</div><span class="v">${k === "loss" ? "−" + f1(pc(loss)) : f1(pc(t))}%</span></div>`;
+  }).join("");
+}
+function lineChart(svg, series, xlab, ylab, opts = {}) {
+  const [W, H] = svgSize(svg), m = { l: 50, r: 12, t: 12, b: 40 };
+  const all = series.flatMap(s => s.pts).filter(p => isF(p[1]));
+  if (!all.length) { svg.innerHTML = ""; return; }
+  const [x0, x1] = opts.x; const lx = opts.logx;
+  let y0 = opts.y?.[0] ?? Math.min(...all.map(p => p[1])), y1 = opts.y?.[1] ?? Math.max(...all.map(p => p[1]));
+  if (!opts.y) { const pad = (y1 - y0) * 0.08 + 0.5; y0 = Math.max(opts.ymin ?? 0, y0 - pad); y1 += pad; }
+  const X = x => m.l + (lx ? Math.log(x / x0) / Math.log(x1 / x0) : (x - x0) / (x1 - x0)) * (W - m.l - m.r), Y = y => H - m.b - (Math.min(Math.max(y, y0), y1) - y0) / (y1 - y0) * (H - m.t - m.b);
+  let s = "";
+  for (const v of niceTicks(y0, y1, H < 260 ? 3 : 5)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(v) + 4}" font-size="13" text-anchor="end">${v}</text>`;
+  const xt = lx ? [1, 2, 5].flatMap(a => [100, 1000, 10000, 100000].map(b => a * b)).filter(v => v >= x0 * 0.999 && v <= x1 * 1.001).sort((a, b) => a - b) : niceTicks(x0, x1, 5);
+  const xs = xt.length > 7 ? xt.filter((v, i) => /^[15]/.test(String(v))) : xt;
+  for (const v of xs) s += `<text x="${X(v)}" y="${H - m.b + 18}" font-size="13" text-anchor="middle">${v >= 1000 ? v / 1000 + "k" : v}</text>`;
+  s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" font-size="13" text-anchor="middle" fill="var(--ink2)">${xlab}</text>`;
+  s += `<text x="12" y="${m.t + 2}" font-size="13" fill="var(--ink2)" transform="rotate(-90 12 ${m.t + 2})" text-anchor="end">${ylab}</text>`;
+  if (opts.zero && y0 < 0) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink2)" stroke-width="1.5"/>`;
+  for (const se of series) {
+    let d = "", pen = false;
+    for (const q of se.pts) { if (!isF(q[1])) { pen = false; continue; } d += `${pen ? "L" : "M"}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`; pen = true; }
+    if (d) s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w ?? 2}" ${se.dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+  }
+  for (const mk of opts.marks ?? []) if (isF(mk[1])) s += mk[2] === "opt" ? `<path d="M${X(mk[0])} ${Y(mk[1]) - 7}l6 7l-6 7l-6 -7z" fill="var(--src)"/>` : `<circle cx="${X(mk[0])}" cy="${Y(mk[1])}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  svg.innerHTML = s;
+}
+const sweepIsp = n => { const [a, b] = M.ispRange(st.thruster, st.prop); return Array.from({ length: n }, (_, i) => a * Math.pow(b / a, i / (n - 1))); };
+function drawEff() {
+  const r = lastRes; if (!r || r.error) { $("effC").innerHTML = ""; $("effLeg").innerHTML = ""; return; }
+  if (r.sail) {
+    $("effH").textContent = "Speed against time"; $("effCap").textContent = `This spacecraft (${fKg(r.mission.m0)}) from ${sig(r.sail.r0 / 1.496e11)} au; the legend gives its distance from the Sun at the end`;
+    const tr = r.sail.run.traj, days = tr.map(p => [p[0] / 86400, p[1] / 1000]);
+    lineChart($("effC"), [{ color: "var(--hot)", w: 1.6, dash: true, pts: days.map(([x]) => [x, r.sail.vsw / 1000]) }, { color: "var(--ink)", w: 3, pts: days }],
+      "Days", "Speed, km/s", { x: [0, tr.at(-1)[0] / 86400], y: [0, Math.ceil(r.sail.vsw / 1e5) * 100], marks: [[tr.at(-1)[0] / 86400, tr.at(-1)[1] / 1000]] });
+    legend($("effLeg"), [{ label: "Spacecraft speed", color: "var(--ink)", w: 3 }, { label: "Solar wind", color: "var(--hot)", w: 1.6, dash: true }, { label: `End: ${sig(tr.at(-1)[2])} au`, dot: true }]);
+    return;
+  }
+  $("effH").textContent = "Efficiency against Isp"; $("effCap").textContent = "This thruster and propellant at this power per thruster";
+  const xs = sweepIsp(36), [a, b] = M.ispRange(st.thruster, st.prop);
+  const pts = xs.map(isp => { const q = evalAt({ isp, sizeBy: "power", power: r.power.bus }); return [isp, q ? 100 * q.power.effThr : NaN, q ? 100 * q.power.eff : NaN, q ? q.thrust / r.power.bus * 1e6 : NaN]; });
+  lineChart($("effC"), [
+    { color: "var(--ink2)", w: 1.6, dash: true, pts: pts.map(([x, e]) => [x, e]) },
+    { color: "var(--ink)", w: 3, pts: pts.map(([x, , e]) => [x, e]) },
+  ], "Specific impulse, s", "Efficiency, %", { x: [a, b], logx: true, marks: [[r.isp, 100 * r.power.eff]], y: [0, 100] });
+  legend($("effLeg"), [{ label: "Electric power to jet", color: "var(--ink)", w: 3 }, { label: "Thruster alone", color: "var(--ink2)", w: 1.6, dash: true }, { label: "This design", dot: true }]);
+}
+function payloadAt(over) { const q = evalAt(over); return q ? 100 * q.mission.frac : NaN; }
+function drawPayload() {
+  const r = lastRes; if (!r || r.error) { $("plC").innerHTML = ""; $("plLeg").innerHTML = ""; return; }
+  if (r.sail) {
+    $("plH").textContent = "Payload against target speed";
+    const vmax = r.sail.vsw * 0.97, xs = Array.from({ length: 30 }, (_, i) => vmax * (0.05 + 0.95 * i / 29));
+    const pts = xs.map(v => [v / 1000, payloadAt({ dv: v })]);
+    lineChart($("plC"), [{ color: "var(--ink)", w: 3, pts }], "Target speed, km/s", "Payload, % of start mass", { x: [pts[0][0], pts.at(-1)[0]], y: [Math.max(-100, Math.min(0, ...pts.map(p => isF(p[1]) ? p[1] : 0))), 100], zero: true, marks: [[st.dv / 1000, 100 * r.mission.frac]] });
+    $("plCap").textContent = `${fT(st.burn)} of sail operation from ${sig(r.sail.r0 / 1.496e11)} au. No propellant, so payload is limited by how much mass ${sig(r.thrust)} N can push to speed in time.`;
+    legend($("plLeg"), [{ label: "Payload fraction", color: "var(--ink)", w: 3 }, { label: "This design", dot: true }]);
+    return;
+  }
+  $("plH").textContent = "Payload against Isp";
+  const xs = sweepIsp(40), [a, b] = M.ispRange(st.thruster, st.prop);
+  const pts = xs.map(isp => [isp, payloadAt({ isp, sizeBy: "power", power: r.power.bus })]);
+  let best = pts.reduce((m, p) => isF(p[1]) && p[1] > m[1] ? p : m, [NaN, -Infinity]);
+  const ymin = Math.max(-100, Math.min(0, ...pts.map(p => isF(p[1]) ? p[1] : 0)));
+  lineChart($("plC"), [{ color: "var(--ink)", w: 3, pts }], "Specific impulse, s", "Payload, % of start mass",
+    { x: [a, b], logx: true, y: [ymin, 100], zero: true, marks: [[r.isp, 100 * r.mission.frac], ...(best[1] > 0 ? [[best[0], best[1], "opt"]] : [])] });
+  $("plCap").textContent = `${fW(r.power.bus)}, ${fT(st.burn)} of thrusting, Δv ${fV(st.dv)}. Low Isp burns too much propellant; high Isp needs too much power plant for the thrust.`;
+  legend($("plLeg"), [{ label: "Payload fraction", color: "var(--ink)", w: 3 }, { label: "This design", dot: true }, ...(best[1] > 0 ? [{ label: `Best: ${f0(best[0])} s, ${f0(best[1])}%`, color: "var(--src)", w: 6 }] : [])]);
+}
+function bestFor(tid) {
+  const th = THRUSTERS[tid], prop = th.props.includes(st.prop) ? st.prop : th.def.prop;
+  if (th.family === "sail") { const q = evalAt({ thruster: tid, prop, coilD: st.coilD ?? th.coilD, NI: st.NI ?? th.NI }); return { frac: q ? q.mission.frac : -1, isp: Infinity, prop, sail: true }; }
+  const [a, b] = M.ispRange(tid, prop), unitP = Math.min(th.unit[1], Math.max(th.unit[0], st.unitP));
+  const P = lastRes.power.bus;
+  const base = { thruster: tid, prop, sizeBy: "power", power: P, unitP: Math.min(unitP, P * th.ppu) * 1.0000001, adv: Object.fromEntries(Object.entries(st.adv).filter(([k]) => PLANT_KEYS.includes(k) || k === "radKg")) };
+  let best = { frac: -Infinity, isp: NaN, prop };
+  for (let i = 0; i < 18; i++) { const isp = a * Math.pow(b / a, i / 17), q = evalAt({ ...base, isp }); if (q && q.mission.frac > best.frac) best = { frac: q.mission.frac, isp, prop, small: P * th.ppu < th.unit[0] }; }
+  return best;
+}
+let cmpT = 0;
+function drawCompareSoon() { clearTimeout(cmpT); cmpT = setTimeout(drawCompare, 120); }
+function drawCompare() {
+  const r = lastRes; if (!r || r.error) { $("cmp").innerHTML = ""; $("ppc").innerHTML = ""; return; }
+  const rows = Object.keys(THRUSTERS).map(id => ({ id, ...bestFor(id) })).sort((x, y) => (y.frac > 0 ? y.frac : -1) - (x.frac > 0 ? x.frac : -1));
+  const mx = Math.max(0.01, ...rows.map(x => x.frac));
+  $("cmpCap").textContent = `Payload fraction at ${fW(r.power.bus)} on this power plant, ${fT(st.burn)} of thrusting, Δv ${fV(st.dv)}; each thruster at its best Isp.`;
+  $("cmp").innerHTML = rows.map(x => { const ok = x.frac > 0, sel = x.id === st.thruster;
+    return `<div class="wfr${sel ? " sel" : ""}${ok ? "" : " na"}"><b>${esc(SHORT[x.id])}${x.small ? " *" : ""}</b><div class="wft">${ok ? `<div style="left:0;width:${100 * x.frac / mx}%;background:${sel ? "var(--ink)" : "var(--ink2)"}"></div>` : ""}</div><span class="v">${ok ? f0(100 * x.frac) + "%" : "none"}</span></div>`; }).join("")
+    + `<p class="cap">Best Isp: ${rows.filter(x => x.frac > 0 && !x.sail).slice(0, 4).map(x => esc(SHORT[x.id]) + " " + f0(x.isp) + " s").join(", ")}${rows.some(x => x.small) ? ". * this power is below its smallest practical size" : ""}. The plasma magnet sail uses its own coil settings and power (it needs no propellant, only works downwind, and can't exceed the solar-wind speed).</p>`;
+  // power plants
+  const pp = Object.entries(PLANTS).map(([id, pl]) => { let kgkw = NaN; try { const q = M.plant({ ...lastD, plant: id, adv: Object.fromEntries(Object.entries(st.adv).filter(([k]) => k === "au" || k === "radKg")) }, r.power.bus, st.burn); kgkw = q.total / (r.power.bus / 1000); } catch (_) {} return { id, pl, kgkw }; })
+    .sort((x, y) => x.kgkw - y.kgkw);
+  const lo = Math.min(...pp.map(x => x.kgkw)) / 2, hi = Math.max(...pp.map(x => x.kgkw));
+  const wv = v => 100 * Math.log(v / lo) / Math.log(hi / lo);
+  $("ppCap").textContent = `Power plant mass per kW of electricity at ${fW(r.power.bus)}${PLANTS[st.plant].kind === "solar" || st.adv.au ? ", solar at " + sig(st.adv.au ?? 1) + " AU" : ""}; ${TECH[st.tech].label.toLowerCase()} technology. Log scale; shorter is lighter.`;
+  $("ppc").innerHTML = pp.map(x => `<div class="wfr${x.id === st.plant ? " sel" : ""}"><b>${esc(PSHORT[x.id])}</b><div class="wft"><div style="left:0;width:${Math.max(1, wv(x.kgkw))}%;background:${x.id === st.plant ? "var(--ink)" : "var(--ink2)"}"></div></div><span class="v">${sig(x.kgkw, 2)}</span></div>`).join("")
+    + `<p class="cap">kg/kW. † Receiver only: the transmitter stays behind. Outside each plant's demonstrated or studied power range the scaling is an extrapolation.</p>`;
+}
+
+// ---------- tables and readouts ----------
+const rowsHTML = rows => rows.filter(Boolean).map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join("");
+function drawTables() {
+  const r = lastRes; if (!r || r.error) { $("pm").innerHTML = ""; $("geo").innerHTML = ""; return; }
+  const p = r.power, x = p.plant, pl = PLANTS[st.plant], th = THRUSTERS[st.thruster], u = r.unit, dt = u.detail;
+  const pm = [
+    [esc(p.label), fW(p.input)],
+    ["Electric power", fW(p.bus)],
+    pl.kind === "solar" ? ["Sunlight / cell temperature / cell efficiency", f0(x.S) + " W/m² / " + f0(x.Tc) + " K / " + f1(100 * x.eta) + "%"] : null,
+    pl.kind === "solar" ? ["Array area / specific power", sig(x.A) + " m² / " + f0(p.bus / r.mass.plant) + " W/kg"] : null,
+    pl.kind === "isotope" ? [`${esc(x.iso)} needed; power at the end of the burn`, fKg(x.fuel) + "; " + f0(100 * x.eol) + "%"] : null,
+    pl.kind === "fission" || pl.kind === "fusion" ? ["Conversion efficiency / heat rejected", f1(100 * x.conv) + "% / " + fW(x.rej)] : null,
+    pl.kind === "fusion" ? ["Helium-3 burned", fKg(x.he3 * 86400 * 365.25) + " per year"] : null,
+    pl.kind === "beam" ? ["Receiver area / transmitter power", sig(x.A) + " m² / " + fW(x.transmitter)] : null,
+    ["Power processing loss", fW(p.ppuLoss) + " (" + f1(100 * (1 - p.ppu)) + "%)"],
+    ["Into the thrusters", fW(p.thruster)],
+    r.sail ? null : ["Jet power", fW(p.jet)],
+    r.sail ? null : ["Thruster efficiency / overall", f1(100 * p.effThr) + "% / " + f1(100 * p.eff) + "%"],
+    ["Thrust per unit electric power", fTP(r.thrust / p.bus)],
+    ["Component technology", TECH[st.tech].label],
+    ...Object.entries(r.mass.parts).filter(([, v]) => v > 1e-6).map(([k, v]) => [esc(k), fKg(v)]),
+    ["<b>Propulsion system mass</b>", "<b>" + fKg(r.mass.total) + "</b>"],
+    ["Specific mass α (without tanks)", sig(r.mass.alpha * 1000) + " kg/kW"],
+    ["Acceleration of the bare system", sig(r.thrust / r.mass.total / G0 * 1e6) + " µg (" + sig(r.thrust / r.mass.total * 1000) + " mm/s²)"],
+  ];
+  $("pm").innerHTML = rowsHTML(pm);
+  const ms = r.mission;
+  if (r.sail) {
+    const sl = r.sail, end = sl.run.traj.at(-1);
+    $("geo").innerHTML = rowsHTML([
+      ["Thruster", esc(th.label)],
+      ["Coils", "2 × ⌀ " + sig(sl.D) + " m, " + f0(dt.NI) + " ampere-turns (" + sig(dt.turns, 2) + " turns at JOVE's 112 A)"],
+      ["Solar wind at the start: speed / density / pressure", f0(sl.vsw / 1000) + " km/s / " + sig(sl.n0 / 1e6 / (sl.r0 / 1.496e11) ** 2) + " /cm³ / " + sig(dt.p0 * 1e9) + " nPa"],
+      ["Bubble diameter at the start / largest allowed there", sig(2 * sl.R0 / 1000) + " km / " + sig(2 * sl.Rcap0 * sl.r0 / 1.496e11 / 1000) + " km"],
+      ["Force at the start", fN(sl.F0)],
+      ["Drive power to the rotating field", fW(dt.Pdrive) + (dt.Pcryo ? "; cryocooler " + fW(dt.Pcryo) : "")],
+      ["Propellant", "none"],
+      ["Sail operating time", fT(st.burn)],
+      ["Start mass that reaches " + fV(st.dv), ms.payload > 0 ? fKg(ms.m0) : "–"],
+      ["Speed and distance from the Sun at the end", fV(end[1]) + ", " + sig(end[2]) + " au"],
+      ["Force at the end", fN(end[3])],
+      ["<b>Payload delivered</b>", ms.payload > 0 ? "<b>" + fKg(ms.payload) + " (" + f1(100 * ms.frac) + "%)</b>" : `<span class="bad">none</span>`],
+      ["Top speed of the bare system in this time", fV(ms.dvMax)],
+    ]);
+    return;
+  }
+  const geo = [
+    ["Thruster", esc(th.label)],
+    ["Propellant", esc(PROPS[st.prop].label) + "; " + esc(PROPS[st.prop].store)],
+    ["Thrusters firing × power each", r.n + " × " + fW(r.unitP)],
+    [esc(u.knob.label), esc(u.knob.text)],
+    dt.Vb ? ["Beam current / ion production cost", sig(dt.Ib) + " A / " + f0(dt.epsB) + " eV per ion"] : null,
+    dt.Vb ? ["Beam current density (" + f0(100 * dt.perv) + "% of space-charge limit)", sig(dt.jb) + " A/m²"] : null,
+    dt.Vd ? ["Discharge current / current utilization", sig(dt.Id) + " A / " + f0(100 * dt.etaB) + "%"] : null,
+    dt.etaM != null && th.family !== "rf" ? ["Mass utilization", f0(100 * dt.etaM) + "%"] : null,
+    dt.J ? ["Arc voltage" + (dt.B ? " / applied field" : " / onset ratio J/J*"), f0(dt.V) + " V / " + (dt.B ? sig(dt.B) + " T" : f2(dt.xi))] : null,
+    dt.Ek && th.magnet ? ["Ion energy / ionisation cost / field", f0(dt.Ek) + " eV / " + f0(dt.epsH) + " eV / " + sig(dt.B) + " T"] : null,
+    dt.Ep ? ["Pulse energy / rate / impulse bit", sig(dt.Ep) + " J / " + sig(dt.f) + " Hz / " + sig(r.unit.T / dt.f * 1e3) + " mN·s"] : null,
+    dt.V && dt.I ? ["Emitter current", sig(dt.I * 1e6) + " µA"] : null,
+    dt.L ? ["Track length / acceleration", fM(dt.L) + " / " + sig(dt.acc / G0) + " g"] : null,
+    u.dims.kind !== "md" ? ["Thruster size", (u.dims.kind === "emitters" ? "emitter area " + sig(u.dims.area * 1e4) + " cm²" : "⌀ " + fM(u.dims.D))] : null,
+    ["Mass flow", fKg(r.mdot) + "/s"],
+    ["Exhaust speed", fV(r.isp * G0)],
+    ["Thruster life at this point", fT(r.lifeH * 3600) + (r.sets > 1 ? "; " + r.sets + " sets for the burn" : "")],
+    ["Thrusting time", fT(st.burn)],
+    ["Propellant used", fKg(ms.mp)],
+    ["Start mass for Δv " + fV(st.dv), fKg(ms.m0)],
+    ["<b>Payload delivered</b>", ms.payload > 0 ? "<b>" + fKg(ms.payload) + " (" + f1(100 * ms.frac) + "%)</b>" : `<span class="bad">none</span>`],
+    ["Most Δv with no payload", fV(ms.dvMax)],
+  ];
+  $("geo").innerHTML = rowsHTML(geo);
+}
+function readouts() {
+  const r = lastRes;
+  if (!r || r.error) { for (const id of ["fV", "pwr", "alpha"]) $(id).textContent = "–"; $("ispV").innerHTML = "–<small>s</small>"; $("vs").textContent = ""; $("warns").innerHTML = `<li>${esc(r?.error ?? "")}</li>`; return; }
+  if (r.sail) {
+    const end = r.sail.run.traj.at(-1);
+    $("ispL").textContent = "Speed reached"; $("ispV").innerHTML = f0(end[1] / 1000) + "<small>km/s</small>";
+    $("fL").textContent = "Force at the start"; $("fV").textContent = fN(r.thrust); $("mdot").textContent = "no propellant; " + sig(end[2]) + " au at the end";
+  } else {
+    $("ispL").textContent = "Specific impulse"; $("fL").textContent = "Thrust";
+    $("ispV").innerHTML = (r.isp >= 10000 ? f0(r.isp) : r.isp.toFixed(0)) + "<small>s</small>";
+    $("fV").textContent = fN(r.thrust); $("mdot").textContent = fKg(r.mdot) + "/s " + PF(st.prop);
+  }
+  $("pwr").textContent = fW(r.power.bus); $("pwr2").textContent = fTP(r.thrust / r.power.bus);
+  $("alpha").textContent = sig(r.mass.alpha * 1000) + " kg/kW"; $("mass").textContent = "system " + fKg(r.mass.total);
+  if (r.sail) $("vs").innerHTML = `No propellant · bubble ⌀ ${sig(2 * r.sail.R0 / 1000)} km at the start · rotating-field drive ${fW(r.unit.detail.Pdrive)} · start mass ${fKg(r.mission.m0)} · payload ` + (r.mission.payload > 0 ? `${fKg(r.mission.payload)} (${f0(100 * r.mission.frac)}%)` : `<span class="bad">none</span>`);
+  else $("vs").innerHTML = `Thruster efficiency ${f0(100 * r.power.effThr)}% · overall ${f0(100 * r.power.eff)}% · ${r.n} × ${fW(r.unitP)} thruster${r.n > 1 ? "s" : ""} · ${esc(lc(r.unit.knob.label))} ${esc(r.unit.knob.text)} · payload ` + (r.mission.payload > 0 ? `${fKg(r.mission.payload)} (${f0(100 * r.mission.frac)}%)` : `<span class="bad">none</span>`);
+  $("warns").innerHTML = r.warnings.map(w => `<li>${esc(w)}</li>`).join("");
+  const p = presets.find(q => q.name === st.preset), th = THRUSTERS[st.thruster], pl = PLANTS[st.plant];
+  $("srcNote").innerHTML = (p ? `<b>${esc(p.name)}.</b> ${esc(p.note)} ` : "") + `<b>${esc(th.label)}.</b> ${esc(th.note)} <b>${esc(pl.label)}.</b> ${esc(pl.note)}`;
+}
+function render() {
+  const r = lastRes, [a, b] = M.ispRange(st.thruster, st.prop), th = THRUSTERS[st.thruster];
+  $("ispO").textContent = f0(st.isp) + " s";
+  $("ispHint").textContent = `Range for this thruster and propellant: ${f0(a)}–${f0(b)} s` + (r?.unit ? ` · ${lc(r.unit.knob.label)} ${r.unit.knob.text}` : "");
+  $("powO").textContent = fW(st.power); $("thrO").textContent = fN(st.thrust); $("unitO").textContent = fW(st.unitP);
+  if (st.sizeBy !== "power") $("pow").value = clampT(MAP.pow, st.power);
+  if (st.sizeBy !== "thrust") $("thr").value = clampT(MAP.thr, st.thrust);
+  const out = st.unitP < th.unit[0] || st.unitP > th.unit[1];
+  $("unitHint").textContent = (r?.unit ? `${r.n} thruster${r.n > 1 ? "s" : ""} of ${fW(r.unitP)}${r.unit.dims.kind === "emitters" ? "" : r.unit.dims.kind === "md" ? "" : ", ⌀ " + fM(r.unit.dims.D)}. ` : "") + `Practical range ${fW(th.unit[0])}–${fW(th.unit[1])}`;
+  $("unitHint").classList.toggle("over", out);
+  $("burnO").textContent = fT(st.burn); $("dvO").textContent = fV(st.dv);
+  $("coilO").textContent = sig(st.coilD ?? 9) + " m"; $("niO").textContent = f0(st.NI ?? 2500) + " A·turns";
+  $("niHint").textContent = r?.sail ? `≈ ${sig(r.unit.detail.turns, 2)} turns at JOVE's 112 A. JOVE's 24-day, 300 km/s run needs ~2500 in this model; force grows as the square.` : "";
+  for (const c of ADVC) {
+    if ($(c.id + "C").hidden) continue;
+    const v = st.adv[c.id] ?? (r?.unit ? c.def(r, st) : NaN);
+    $(c.id + "O").textContent = isF(v) ? c.fmt(v) : "–"; if (isF(v)) $(c.id).value = clampT(c.m, v);
+  }
+  readouts(); drawSchem(); drawWaterfall(); drawEff(); drawPayload(); drawTables(); drawCompareSoon();
+}
+let raf = 0;
+function schedule(e) {
+  if (e && (e.target?.id === "saveName" || e.target?.id === "saveBtn" || e.target?.id === "importFile")) return;
+  if (e) readControls(e);
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => { solve(); render(); try { localStorage.setItem("epe-state", JSON.stringify(st)); } catch (_) {} });
+}
+
+function fillValidation() {
+  const loo = Object.fromEntries((CAL.results ?? []).map(x => [x.name, x.looPct]));
+  $("val").innerHTML = presets.filter(p => p.pub).map(p => {
+    const th = THRUSTERS[p.thruster];
+    let r = null; try { r = M.evaluate({ thruster: p.thruster, prop: p.prop, plant: "solar-tj", isp: p.pub.isp, tech: "near", sizeBy: "power", power: p.pub.P / th.ppu, unitP: p.pub.P * 1.0001, burn: 1e6, dv: 100, adv: {} }); } catch (_) {}
+    const t = r && !r.error ? r.unit.T : NaN, diff = 100 * (t / p.pub.T - 1), l = loo[p.name];
+    return `<tr><td>${esc(p.name)}</td><td>${esc(p.pub.kind)}${p.pub.check ? " · check" : ""}</td><td>${esc(PF(p.prop))}</td><td class="n">${fW(p.pub.P)}</td><td class="n">${f0(p.pub.isp)} s</td>
+      <td class="n">${fN(t)}</td><td class="n">${fN(p.pub.T)}</td><td class="n${Math.abs(diff) > 15 ? " bad" : ""}">${isF(diff) ? (diff > 0 ? "+" : "") + diff.toFixed(1) + "%" : "–"}</td>
+      <td class="n">${l != null ? (l > 0 ? "+" : "") + l.toFixed(1) + "%" : p.pub.check ? "not in fit" : ""}</td></tr>`;
+  }).join("");
+  const c = M.cal;
+  $("calNote").textContent = `Calibrated: ion production cost ${sig(c.ion.kDis)} × the ionisation energy (×(1 + 5 cm / grid diameter)), mass utilization ${f2(c.ion.etaM)}; Hall current utilization ${f2(c.hall.etaB)}, mass utilization ${f2(c.hall.etaM)}, channel-size scale ${sig(c.hall.sizeD * 1000)} mm. Plasma magnet sail: 2500 ampere-turns and a 100 km bubble cap at 1 au reproduce JOVE's 300 km/s in 24 days for 21.3 kg (Freeze et al., PASP 134, 023001, 2022).`;
+}
+
+// ---------- saved designs ----------
+const store = { ref: null, items: [], local: [], downloads: null, storageOK: true };
+const LKEY = "epe-designs";
+const readLocal = () => { try { const a = JSON.parse(localStorage.getItem(LKEY) ?? "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+const writeLocal = a => { try { localStorage.setItem(LKEY, JSON.stringify(a)); return true; } catch (_) { return false; } };
+const msg = t => { $("saveMsg").textContent = t; };
+function summary() { const r = lastRes; return { thruster: st.thruster, plant: st.plant, prop: st.prop, isp: r?.isp ?? st.isp, thrust: r?.thrust ?? null, power: r?.power?.bus ?? st.power }; }
+async function putDesign(name, state, sum, savedAt = new Date().toISOString()) {
+  const body = { kind: "design", name: String(name).slice(0, 80), savedAt, state: JSON.parse(JSON.stringify(state)), summary: sum };
+  if (store.ref) {
+    const same = store.items.find(i => i.source === "db" && i.name === body.name);
+    for (let k = 0; k < 2; k++) { try { await store.ref.doc(same?.id ?? ("d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))).set(body); return "db"; }
+      catch (e) { if (e?.code !== "unavailable") break; await new Promise(r => setTimeout(r, 600 + 600 * Math.random())); } }
+  }
+  const a = store.storageOK ? readLocal() : store.local.slice(), i = a.findIndex(x => x.name === body.name);
+  if (i >= 0) a[i] = { ...body, id: a[i].id }; else a.push({ ...body, id: "l" + Date.now().toString(36) });
+  store.local = a; store.storageOK = writeLocal(a); renderSaved();
+  return store.storageOK ? "local" : "session";
+}
+async function saveCurrent() {
+  const name = $("saveName").value.trim() || `${THRUSTERS[st.thruster].label.split(" (")[0]}, ${PF(st.prop)}, ${f0(st.isp)} s, ${fW(st.power)}`;
+  $("saveBtn").disabled = true;
+  const existed = allItems().some(i => i.name === name.slice(0, 80));
+  try { const where = await putDesign(name, st, summary()); msg(`${existed ? "Updated" : "Saved"} “${name}”${where === "db" ? " in your account" : where === "session" ? " for this session only: this browser blocks storage for local files, so use Export to keep it" : window.claude ? " in this browser" : " on this computer"}.`); $("saveName").value = ""; }
+  catch (e) { msg("Could not save: " + (e?.message ?? "unknown error")); }
+  $("saveBtn").disabled = false;
+}
+function allItems() { return [...store.items, ...store.local.map(x => ({ ...x, source: "local" }))].sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt))); }
+function renderSaved() {
+  const items = allItems();
+  if (!items.length) { $("saved").innerHTML = `<tr><td colspan="7" class="cap">No saved designs yet. Name the current design in the controls column and press Save.</td></tr>`; return; }
+  $("saved").innerHTML = items.map(it => {
+    const sm = it.summary ?? {}, date = new Date(it.savedAt);
+    return `<tr><td data-l="Name"><b>${esc(it.name)}</b>${it.source === "local" ? ` <span class="cap">(${window.claude ? "this browser" : "this computer"})</span>` : ""}</td>
+      <td data-l="Thruster and power">${esc(THRUSTERS[sm.thruster]?.label.split(" (")[0] ?? "")}, ${esc(PROPS[sm.prop]?.f ?? "")}; ${esc(PLANTS[sm.plant]?.label.split(" (")[0] ?? "")}</td>
+      <td data-l="Isp" class="n">${THRUSTERS[sm.thruster]?.family === "sail" ? "no propellant" : isF(+sm.isp) ? f0(+sm.isp) + " s" : ""}</td>
+      <td data-l="Thrust" class="n">${sm.thrust != null && isF(+sm.thrust) ? fN(+sm.thrust) : "–"}</td>
+      <td data-l="Power" class="n">${isF(+sm.power) ? fW(+sm.power) : "–"}</td>
+      <td data-l="Saved">${isNaN(date) ? "" : esc(date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}</td>
+      <td data-l=""><div class="acts"><button type="button" data-act="load" data-id="${esc(it.id)}" data-src="${it.source}">Load</button><button type="button" data-act="export" data-id="${esc(it.id)}" data-src="${it.source}">Export</button><button type="button" data-act="del" data-id="${esc(it.id)}" data-src="${it.source}">Delete</button></div></td></tr>`;
+  }).join("");
+}
+async function exportFile(name, payload) {
+  const text = JSON.stringify(payload, null, 1), file = name.replace(/[^\w.-]+/g, "_").slice(0, 60) + ".json";
+  if (store.downloads) { try { await store.downloads.save({ filename: file, data: text }); msg(`Exported ${file}.`); return; } catch (_) {} }
+  if (!window.claude) {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = file;
+          document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); msg(`Exported ${file}.`); return; } catch (_) {} }
+  try { await navigator.clipboard.writeText(text); msg("Downloads aren't available here, so the design JSON was copied to the clipboard."); }
+  catch (_) { msg("Couldn't export from this view."); }
+}
+async function onSavedClick(e) {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const it = allItems().find(x => x.id === b.dataset.id && x.source === b.dataset.src); if (!it) return;
+  if (b.dataset.act === "load") {
+    if (!validState(it.state)) { msg("That design couldn't be read."); return; }
+    st = { ...fromThruster(it.state.thruster), ...it.state, adv: { ...(it.state.adv ?? {}) }, preset: "" }; writeControls(); schedule(); msg(`Loaded “${it.name}”.`);
+    $("controls").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (b.dataset.act === "export") {
+    await exportFile(it.name, { kind: "electric-propulsion-explorer-design", version: 1, name: it.name, savedAt: it.savedAt, state: it.state, summary: it.summary });
+  } else if (b.dataset.act === "del") {
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm"; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ""; b.textContent = "Delete"; } }, 3000); return; }
+    if (it.source === "db") { try { await store.ref.doc(it.id).delete(); } catch (_) { msg("Couldn't delete that design."); return; } }
+    else { store.local = store.local.filter(x => x.id !== it.id); writeLocal(store.local); renderSaved(); }
+    msg(`Deleted “${it.name}”.`);
+  }
+}
+async function onImport(e) {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch (_) { msg("That file isn't valid JSON."); return; }
+  const list = Array.isArray(data?.designs) ? data.designs : [data];
+  let n = 0;
+  for (const x of list) { if (!validState(x?.state)) continue; try { await putDesign(String(x.name ?? "Imported design"), x.state, x.summary ?? {}, x.savedAt ?? new Date().toISOString()); n++; } catch (_) {} }
+  msg(n ? `Imported ${n} design${n > 1 ? "s" : ""}.` : "No designs in that file could be read.");
+}
+async function initStore() {
+  store.local = readLocal(); renderSaved();
+  const local = window.claude ? "Designs are saved in this browser only." : "Designs are saved on this computer, in this browser. Use Export to keep a copy or move them elsewhere.";
+  const c = window.claude;
+  if (!c?.use) { $("storeNote").textContent = local; return; }
+  try {
+    const [db, user, dl] = await Promise.all([c.use("db"), c.use("user"), c.use("downloads")]);
+    store.downloads = dl;
+    const uid = db && user ? await user.id() : null;
+    if (!db || !uid) { $("storeNote").textContent = local + " Sign in to claude.ai to keep them with your account."; return; }
+    store.ref = db.collection("data/users/" + uid);
+    $("storeNote").textContent = "Loading your saved designs…";
+    const timer = setTimeout(() => { $("storeNote").textContent = "Your saved designs can't be reached yet; new saves will still be kept."; }, 10000);
+    store.unsub = store.ref.onSnapshot(snap => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      store.items = snap.docs.map(d => ({ id: d.id, source: "db", ...(d.data() ?? {}) })).filter(x => x.kind === "design");
+      if (!snap.metadata.fromCache) $("storeNote").textContent = "Saved to your account: private to you and available on any device where you open this page.";
+      renderSaved();
+    }, () => { clearTimeout(timer); store.ref = null; $("storeNote").textContent = local; renderSaved(); });
+  } catch (_) { $("storeNote").textContent = local; }
+}
+
+async function boot() {
+  const names = ["presets", "ep_calibration"];
+  const embedded = n => { const el = document.getElementById("data-" + n); return el ? JSON.parse(el.textContent) : null; };
+  const D = Object.fromEntries(await Promise.all(names.map(async n => [n, embedded(n) ?? await (await fetch(`data/${n}.json`)).json()])));
+  CAL = D.ep_calibration; M = new ElectricModel(CAL); presets = D.presets;
+  buildAdv();
+  const grp = (obj) => { const g = {}; for (const [id, s] of Object.entries(obj)) (g[s.group] ??= []).push([id, s]); return Object.entries(g).map(([n, a]) => `<optgroup label="${esc(n)}">${a.map(([id, s]) => `<option value="${id}">${esc(s.label)}</option>`).join("")}</optgroup>`).join(""); };
+  $("plant").innerHTML = grp(PLANTS); $("thruster").innerHTML = grp(THRUSTERS);
+  $("iso").innerHTML = Object.entries(ISOTOPES).map(([k, v]) => `<option value="${k}">${k}: ${v.wPerG} W/g, half-life ${v.halfLife} y</option>`).join("");
+  const pg = { scored: presets.filter(p => p.pub && !p.pub.check), check: presets.filter(p => p.pub?.check), concept: presets.filter(p => !p.pub) };
+  $("preset").innerHTML = `<option value="">Custom design</option>` +
+    `<optgroup label="Flown or qualified (in the fit)">${pg.scored.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Published performance (checks)">${pg.check.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Concepts and missions">${pg.concept.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</optgroup>`;
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("epe-state")); } catch (_) {}
+  const hp = new URLSearchParams(location.hash.slice(1)).get("preset"), linked = hp && presets.find(p => p.name === hp);
+  st = linked ? fromPreset(linked) : saved && validState(saved) ? { ...fromThruster(saved.thruster), ...saved, adv: { ...(saved.adv ?? {}) } } : fromPreset(presets[0]);
+  writeControls();
+  $("controls").addEventListener("input", schedule);
+  $("controls").addEventListener("change", schedule);
+  $("preset").addEventListener("change", () => {
+    const p = presets.find(q => q.name === $("preset").value);
+    if (p) st = fromPreset(p); else st.preset = "";
+    writeControls(); schedule();
+  });
+  $("reset").addEventListener("click", () => { const p = presets.find(q => q.name === st.preset) ?? presets.find(q => q.name === $("preset").value); st = p ? fromPreset(p) : fromThruster(st.thruster, { plant: st.plant, tech: st.tech }); writeControls(); schedule(); });
+  const ro = new ResizeObserver(() => { if (lastRes) { drawSchem(); drawEff(); drawPayload(); } });
+  for (const id of ["schem", "effC", "plC"]) ro.observe($(id));
+  $("saveBtn").addEventListener("click", saveCurrent);
+  $("saveName").addEventListener("keydown", e => { if (e.key === "Enter") saveCurrent(); });
+  $("saved").addEventListener("click", onSavedClick);
+  $("importFile").addEventListener("change", onImport);
+  $("exportAll").addEventListener("click", () => { const it = allItems();
+    if (!it.length) { msg("Nothing saved yet."); return; }
+    exportFile("electric-propulsion-designs", { kind: "electric-propulsion-explorer-designs", version: 1, designs: it.map(x => ({ name: x.name, savedAt: x.savedAt, state: x.state, summary: x.summary })) }); });
+  schedule();
+  setTimeout(fillValidation, 50);
+  initStore();
+}
+boot().catch(err => { document.querySelector(".lede").textContent = "Could not load the model data: " + err.message; });
+}
+</script>
+</body>
+</html>
