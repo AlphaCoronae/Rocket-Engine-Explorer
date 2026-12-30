@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torch Rocket Explorer</title>
+<meta name="claude:search" content="Interactive calculator for direct nuclear rockets: fission fragment, nuclear salt water, Orion, MagOrion, Medusa, tokamak, mirror, laser, ion-beam and Z-pinch fusion, antimatter-catalysed, Frisbee and Valkyrie pion drives. Set the drive, fuel, Isp, thrust, payload and destination to see waste heat, radiators, engine mass and trip time. White engineering sheet with a live ship cutaway and charts. Also called a torchship or fusion rocket calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* Torch Rocket Explorer: same run-sheet style as the chemical, thermal and electric explorers */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--panel:light-dark(#f4f3f1,#1b1c1e);--ink:light-dark(#121212,#ecebe8);--ink2:light-dark(#5d5d5d,#a3a19c);--rule:light-dark(#d9d7d2,#34363a);--cold:light-dark(#1f5fd1,#5f97ff);--src:light-dark(#a8327a,#ef7cc0);--beam:light-dark(#5b3fd0,#a996ff);--hot:light-dark(#b8661a,#f0a046);--warn:light-dark(#9a2a00,#ffb08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:800 clamp(30px,4.2vw,46px)/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0}
+h2{font:700 19px/1.25 Archivo,system-ui,sans-serif;margin:0 0 4px}
+p{margin:.3em 0}
+.lede{color:var(--ink2);max-width:74ch;margin-top:8px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:16px}
+.presetbox{display:grid;gap:4px}
+label{font-size:14px;color:var(--ink2)}
+.saverow{display:flex;gap:8px}
+.saverow input{flex:1}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.acts button{min-height:36px;padding:0 10px;font-size:14px}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);cursor:pointer;font:600 15px Archivo,system-ui,sans-serif;color:var(--ink)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--cold);outline-offset:2px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+select,input[type=number],input[type=text]{font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ink2);border-radius:6px;padding:9px 10px;min-height:44px;max-width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin-top:22px}
+.controls{display:grid;gap:14px;align-content:start}
+.ctl{display:grid;gap:2px}
+.ctl .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl.calc input[type=range]{opacity:.35}
+.ctl.calc output::after{content:" (calculated)";font-weight:400;color:var(--ink2);font-size:14px}
+.ctl output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{font-size:14px;color:var(--ink2)}
+.hint.over{color:var(--warn);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--rule);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--rule);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-9px;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+.seg{display:flex;border:1px solid var(--ink2);border-radius:8px;overflow:hidden}
+.seg label{flex:1;text-align:center;cursor:pointer;color:var(--ink);font-size:15px}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:10px 4px;min-height:44px}
+.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--cold);outline-offset:-3px}
+details{border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--ink)}
+details[open] .tri{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){.tri{transition:transform .15s}}
+.sub{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin-top:6px}
+.auto{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink2)}
+.auto input{width:20px;height:20px}
+button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px;border-bottom:1px solid var(--rule);padding-bottom:14px}
+.big{font:800 clamp(40px,5.6vw,68px)/1 Archivo,system-ui,sans-serif;font-stretch:110%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:.38em;font-weight:600;letter-spacing:0;margin-left:4px}
+.mid{font:700 26px/1.1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-size:14px;color:var(--ink2)}
+.vs{font-size:15px;margin-top:6px}
+.fig{position:relative;min-height:360px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Archivo,system-ui,sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.chartleg{margin-top:8px}
+.chartleg i{height:0;border-radius:0;background:none;border-top-style:solid}
+.chartleg i.dot{width:10px;height:10px;border:2.5px solid var(--ink);border-radius:50%;background:var(--bg)}
+.warns{margin:8px 0 0;padding:0;list-style:none;color:var(--warn);font-size:14px}
+.warns li::before{content:"Note: ";font-weight:700}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px;margin-top:8px}
+.chart .fig{min-height:280px}
+.wf{display:grid;gap:6px;margin-top:10px}
+.wfr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.wfr b{font-weight:600}
+.wft{position:relative;height:18px;background:var(--panel)}
+.wft div{position:absolute;top:0;bottom:0}
+.wfr .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars .wfr{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em}
+.bars .wfr.sel b{font-weight:800}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px}
+.foot{color:var(--ink2);font-size:14px;max-width:90ch}
+.bad{color:var(--warn);font-weight:700}
+.note{font-size:15px;max-width:80ch;margin-top:10px;padding-left:12px;border-left:3px solid var(--src)}
+.homebar{display:flex;justify-content:flex-end;margin:-8px 0 10px}
+.home{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--ink2);border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--bg)}
+.home:hover{border-color:var(--ink);background:var(--panel)}
+.home:focus-visible{outline:3px solid var(--cold, var(--ox, #1f5fd1));outline-offset:2px}
+[hidden]{display:none!important}
+@media(min-width:861px){#schemFig{min-height:460px}}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.results{order:-1}.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:8px}}
+@media(max-width:600px){#schemFig{min-height:260px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--ink2);text-align:left}th,td{padding:6px 4px}.wfr{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 4em}.mid{font-size:22px}}
+
+.adv-select{display:grid;gap:2px}
+.bars .wfr .v{width:auto}
+.bars .wfr.na b{color:var(--ink2);font-weight:400}
+.wfr .pct{color:var(--ink2);font-size:13px;margin-left:4px}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+#ppc .wfr,#cmp .wfr{grid-template-columns:minmax(0,12em) minmax(0,1fr) 4em}
+
+.homebar .home{margin-left:auto}#cmp .wfr{grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 5.8em}#ms .wfr{grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 5em}.big{font-size:clamp(32px,3.7vw,50px)}.readout{grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr))}
+@media(max-width:1000px){.readout{grid-template-columns:1fr 1fr;gap:8px 14px}}@media(max-width:600px){.readout{grid-template-columns:1fr 1fr;gap:8px 14px}.big{font-size:32px}.sticky .cap{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="homebar" id="homeBar" hidden><a class="home" id="homeLink" href="../">← All calculators</a></div>
+  <div class="top">
+    <div>
+      <h1>Torch rocket explorer</h1>
+      <p class="lede">Direct fission, fusion and antimatter drives, where the reaction itself is the exhaust. Thrust and Isp from the reaction energy, the neutrons and X-rays that miss or hit the ship, the heat it must radiate, engine mass and the trip you can actually fly are recomputed as you move the controls.</p>
+    </div>
+    <div class="presetbox"><label for="preset">Start from a published or fictional ship</label><select id="preset"></select></div>
+  </div>
+  <div class="main">
+    <div class="controls" id="controls">
+      <div class="ctl"><label for="drive">Drive</label><select id="drive"></select></div>
+      <div class="ctl" id="fuelC"><label for="fuel">Reaction fuel</label><select id="fuel"></select><span class="hint" id="fuelHint"></span></div>
+      <div class="ctl" id="ispC"><div class="row"><label for="isp">Specific impulse</label><output id="ispO"></output></div><input type="range" id="isp" min="0" max="1000"><span class="hint" id="ispHint"></span></div>
+      <div class="ctl"><span class="cap" id="sizeL">Size the engine by</span>
+        <div class="seg" role="radiogroup" aria-labelledby="sizeL"><label><input type="radio" name="size" value="thrust" checked><span>Thrust</span></label><label><input type="radio" name="size" value="power"><span>Reaction power</span></label></div></div>
+      <div class="ctl" id="thrC"><div class="row"><label for="thr">Thrust</label><output id="thrO"></output></div><input type="range" id="thr" min="0" max="1000"></div>
+      <div class="ctl" id="powC"><div class="row"><label for="pow">Reaction power</label><output id="powO"></output></div><input type="range" id="pow" min="0" max="1000"></div>
+      <div class="ctl"><div class="row"><label for="pay">Payload</label><output id="payO"></output></div><input type="range" id="pay" min="0" max="1000"></div>
+      <div class="ctl"><label for="dest">Destination</label><select id="dest"></select></div>
+      <div class="ctl"><span class="cap" id="stopL">On arrival</span>
+        <div class="seg" role="radiogroup" aria-labelledby="stopL"><label><input type="radio" name="stop" value="stop" checked><span>Stop there</span></label><label><input type="radio" name="stop" value="fly"><span>Fly past</span></label></div></div>
+      <div class="ctl"><span class="cap" id="profL">Trajectory</span>
+        <div class="seg" role="radiogroup" aria-labelledby="profL"><label><input type="radio" name="prof" value="torch" checked><span>Burn all the way</span></label><label><input type="radio" name="prof" value="coast"><span>Burn, then coast</span></label></div><span class="hint" id="profHint"></span></div>
+      <div class="ctl" id="dvC"><div class="row"><label for="dv">Total Δv</label><output id="dvO"></output></div><input type="range" id="dv" min="0" max="1000"></div>
+      <details id="adv"><summary>Advanced Controls<span class="tri" aria-hidden="true"></span></summary>
+        <div class="controls" style="margin-top:6px">
+          <div class="ctl"><label for="tech">Component technology (mass model)</label><select id="tech"><option value="near">Near-term: today's materials and hardware</option><option value="future">Futuristic: Nanosystems diamondoid, room-temperature superconductors</option></select><span class="hint" id="techHint"></span></div>
+          <div class="ctl" id="radTC"><label for="radT">Radiator type</label><select id="radT"></select><span class="hint" id="radTHint"></span></div>
+          <div id="advGen" class="controls"></div>
+        </div></details>
+      <button id="reset" type="button">Reset to the selected preset</button>
+      <div class="ctl savebox"><label for="saveName">Save this design as</label><div class="saverow"><input type="text" id="saveName" maxlength="80" placeholder="Name"><button id="saveBtn" type="button">Save</button></div><p class="cap" id="saveMsg" aria-live="polite"></p></div>
+    </div>
+    <div class="results">
+      <div class="sticky"><div class="readout">
+        <div><div class="cap">Specific impulse</div><div class="big" id="ispV">–</div><div class="cap" id="veV"></div></div>
+        <div><div class="cap">Thrust</div><div class="mid" id="fV">–</div><div class="cap" id="mdot"></div></div>
+        <div><div class="cap" id="pL">Reaction power</div><div class="mid" id="pwr">–</div><div class="cap" id="pwr2"></div></div>
+        <div><div class="cap" id="tL">Trip time</div><div class="mid" id="trip">–</div><div class="cap" id="trip2"></div></div>
+      </div></div>
+      <p class="vs" id="vs"></p>
+      <div class="fig" id="schemFig"><svg id="schem" role="img" aria-label="Section through the ship: payload, propellant tank, radiators and drive"></svg></div>
+      <div class="legend"><span><i style="background:var(--src)"></i>Reaction</span><span><i style="background:var(--cold)"></i>Propellant and fuel</span><span><i style="background:var(--hot)"></i>Waste heat</span><span><i style="background:var(--beam)"></i>Exhaust</span></div>
+      <p class="note" id="srcNote"></p>
+      <ul class="warns" id="warns"></ul>
+      <div class="chart" style="margin-top:22px"><h2>Where the reaction energy goes</h2><p class="cap" id="wfCap"></p><div class="wf" id="wf"></div></div>
+    </div>
+  </div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap"><div class="charts">
+  <div class="chart"><h2>Thrust against Isp</h2><p class="cap" id="tiCap"></p><div class="legend chartleg" id="tiLeg"></div><div class="fig"><svg id="tiC" role="img" aria-label="Thrust against specific impulse at this power"></svg></div></div>
+  <div class="chart"><h2>Trip time against distance</h2><p class="cap" id="tdCap"></p><div class="legend chartleg" id="tdLeg"></div><div class="fig"><svg id="tdC" role="img" aria-label="Trip time against distance for this ship"></svg></div></div>
+  <div class="chart"><h2>Drives compared</h2><p class="cap" id="cmpCap"></p><div class="wf bars" id="cmp"></div></div>
+  <div class="chart"><h2>What the ship weighs</h2><p class="cap" id="msCap"></p><div class="wf bars" id="ms"></div>
+    <div style="margin-top:28px"><h2>Energy in the jet against scale</h2><p class="cap" id="scCap"></p><div class="legend chartleg" id="scLeg"></div><div class="fig"><svg id="scC" role="img" aria-label="Share of the reaction energy in the jet against reaction power"></svg></div></div></div>
+</div></div></div>
+<div class="band" style="padding-top:0"><div class="wrap two">
+  <div><h2>Power, heat and engine</h2><div class="scroll"><table><tbody id="pm"></tbody></table></div></div>
+  <div><h2>Exhaust and voyage</h2><div class="scroll"><table><tbody id="geo"></tbody></table></div></div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Saved designs</h2><p class="cap" id="storeNote">Checking where designs can be saved…</p>
+  <div class="tools"><button id="exportAll" type="button">Export all as a file</button><label class="filebtn">Import a design file<input type="file" id="importFile" accept=".json,application/json"></label></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Drive and fuel</th><th class="n">Isp</th><th class="n">Thrust</th><th class="n">Trip</th><th>Saved</th><th></th></tr></thead><tbody id="saved"></tbody></table></div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>The model against published studies</h2>
+  <p class="cap">None of these engines has flown, so this compares one calculation with another. “Check” rows were not used to set anything; “sets a constant” rows were.</p>
+  <div class="scroll"><table><thead><tr><th>Study</th><th>Quantity</th><th>Use</th><th class="n">Model</th><th class="n">Study</th><th class="n">Diff.</th></tr></thead><tbody id="val"></tbody></table></div>
+  <p class="foot">Concept-level accuracy. Fictional ships are fan estimates, not affiliated with their owners; each note says which numbers come from the source and which are assumed. Reaction energies, neutron shares and annihilation products are physics; burn-up, gain, nozzle efficiency and the share of radiation hitting the ship are each study's own assumptions, adjustable under Advanced Controls. Droplet and Curie-point sheets radiate at the average of T⁴ along their cooling path (metals that leave molten also give up their heat of fusion) and are treated as black and of two sides; futuristic sheet masses and the scaling of Curie-point magnets from megawatt units are assumptions. In pulsed drives, neutron capture is calculated from the propellant around each burst (the column grows as the cube root of its mass, at fixed density). VISTA's column comes from its own expellant mass and density; the Z-pinch and Fusion Driven Rocket columns are set to give 80% and 98% capture at their study size, which is assumed, and those for Daedalus and the ion-beam ship are estimates. Burn-up and gain would also tend to rise with pulse size, but are held fixed here. For ion and electron beams, burn-up differs by fuel, scaled from Daedalus and Halyard by pellet size; the futuristic ion option assumes three times denser fuel and 95% driver efficiency, which no study backs directly, though heavy-ion target work (Logan, Perkins and Barnard 2008) finds 15–20% of the beam energy reaching the imploding shell. Engine masses are scaled from one study per drive and get shakier the further you move from its size; masses for MagOrion, Medusa, the ion-beam ship’s individual parts, 90% salt water, plasma core and Valkyrie are assumptions with no detailed study behind them. Trips are straight lines at constant thrust, without the Sun's or planets' gravity, and are fully relativistic. Sources: Zubrin 1991 (salt water); Werka, NIAC 2012 and NTRS 20150002578 (fission fragment); Williams et al., NASA/TM-2005-213559 (Discovery II); Orth, UCRL-JC-129237 (VISTA); Project Daedalus, BIS 1978; Slough et al., NIAC 2012 (Fusion Driven Rocket); Thomas et al., NIAC 2017 (Direct Fusion Drive); Miernik et al., NASA 2012 (Z-pinch); Freeland and Lamontagne, JBIS 2015 and 2018, as summarised by i4is (Icarus Firefly: masses, 5 MA at 235 kV, thrust, exhaust speed; its burn-up, gain and radiation shares here are inferred from those); Halyard 1997, as summarised by Long, Universe 2022 (ion-beam ship); Hein et al., arXiv:2005.04100 (worldships); Mattick and Hertzberg, and NASA TM-89852 and CR-185164 (droplet radiators: sheet mass, tin sheet cooling from 750 to 550 K); Curie-point radiator unit masses as listed at Atomic Rockets; Andrews and Zubrin, AIAA 97-3072, and Andrews and Andrews 2001 (MagOrion, abstracts); Keane and Zhang, arXiv:1205.2281 (pion nozzle); Frisbee’s one-stage beamed-core ship and Pellegrino and Powell’s Valkyrie, both as reproduced by Atomic Rockets, and Wikipedia’s Project Valkyrie; and the Atomic Rockets drive table (Orion, Mini-Mag Orion, mirror, ICAN-II and AIMStar).</p>
+</div></div>
+
+<script>
+if (!window.claude && /^https?:$/.test(location.protocol)) document.getElementById("homeBar").hidden = false;
+</script>
+<script>
+// ---- torch.js ----
+// Torch drive model: direct fission, fusion and antimatter rockets, where the
+// reaction products (or matter they heat) ARE the exhaust. SI units throughout.
+//
+//   reaction power -> charged share that reaches the exhaust, neutrons, X-rays/gammas
+//   -> driver power recirculated -> magnetic nozzle (or plate) -> relativistic momentum
+//   -> heat the ship must reject -> radiators -> mass -> trip on a straight line
+const TORCH = (() => {
+const G0 = 9.80665, C = 299792458, C2 = C * C, SIGMA = 5.670374e-8, AU = 1.495978707e11, LY = 9.4607e15, YEAR = 31557600, DAY = 86400;
+const isF = Number.isFinite;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// ---------- fuels ----------
+// e: J per kg of fuel that actually reacts; fn: neutron share of that energy;
+// rad: X-ray (bremsstrahlung, synchrotron) share in a magnetically confined plasma
+const FUELS = {
+  "D-T":    { label: "Deuterium–tritium", kind: "fusion", e: 3.39e14, fn: 0.80, rad: 0.04, lam: 4.7, En: 14.1, note: "easiest to ignite; 80% of the energy leaves as neutrons, and the tritium must be bred" },
+  "D-D":    { label: "Deuterium (catalysed D-D)", kind: "fusion", e: 3.45e14, fn: 0.38, rad: 0.20, lam: 2.5, En: 8, note: "burns its own tritium and helium-3; fuel from any water" },
+  "D-He3":  { label: "Deuterium–helium-3", kind: "fusion", e: 3.52e14, fn: 0.039, rad: 0.196, lam: 1.7, En: 4, he3: 0.6, note: "few neutrons (from D-D side reactions); helium-3 is scarce" },
+  "p-B11":  { label: "Proton–boron-11", kind: "fusion", e: 6.97e13, fn: 0.002, rad: 0.75, lam: 1.5, En: 3, note: "almost no neutrons, but at its ~300 keV most of the power is lost as X-rays" },
+  "U-Am":   { label: "Fissile dust (uranium, americium-242m)", kind: "fission", e: 8.1e13 },
+  "NSW-20": { label: "Uranium salt water, 20% enriched", kind: "fission", e: 8.1e13, x: 0.0326 },
+  "NSW-90": { label: "Uranium salt water, 90% enriched", kind: "fission", e: 8.1e13, x: 0.147 },
+  "PU-fis": { label: "Fission pulse units", kind: "fission", e: 3e10 },
+  "PU-tn":  { label: "Thermonuclear pulse units", kind: "fusion", e: 1e12 },
+  "Fis":    { label: "Fissile micro-targets", kind: "fission", e: 8.1e13 },
+  "FF-pbar":{ label: "Uranium with D-T, antiproton-triggered", kind: "antimatter", e: 8.6e13 },
+  "DHe-pbar":{ label: "D-He3 droplets, antiproton-triggered", kind: "antimatter", e: 3.52e14, he3: 0.6 },
+  "pbar":   { label: "Antiprotons with protons", kind: "antimatter", e: C2 },
+};
+
+// Self-shielding of pulsed drives. Each burst goes off inside its own fuel, capsule and
+// expellant. For a ball of mass m at fixed density the column a neutron crosses is
+// rho*R ~ m^(1/3), so bigger pulses keep more neutron and X-ray energy in the exhaust:
+//   captured = 1 - exp(-column / lam),  column = col * (m / mRef)^(1/3)   [g/cm2, hydrogen-equivalent]
+// lam: 14.1 MeV neutrons lose about half their energy per hydrogen collision (mean free
+// path 2.4 g/cm2), giving ~4.7 g/cm2; 2.45 MeV neutrons stop sooner. Magnetically confined
+// plasmas have columns below 1e-6 g/cm2 at any size, so nothing is captured there.
+const LAM_X = 5, LAM_FIS = 20;
+
+// Proton-antiproton annihilation, shares of the total energy: charged pions 62.2%
+// (22.3% rest mass + 39.9% kinetic), neutral pions (two gamma rays each) 37.8%
+const PION = { E: 0.622, M: 0.223, gamma: 0.378 };
+
+// ---------- drives ----------
+// ex:   share of reaction energy that ends up in the exhaust plasma (fission, antimatter); for fusion
+//       it follows from the fuel: 1 - fn - rad*radK + ncap*fn
+// etaN: nozzle efficiency, plasma energy -> directed jet;  hit: share of the uncharged energy the ship absorbs
+// burn: share of the fuel that reacts;  inert: kg of capsule/liner that must leave with each kg of fuel
+// gain: reaction energy / energy delivered by the driver;  etaD: driver wall-plug;  etaTap: plasma -> electricity
+// mass: { by: "P" (reaction power) | "T" (thrust), ref, x, parts: { name: [kg, kind] } }
+//       kind: core | coil | shield | driver | struct (technology factor and scaling differ)
+const DRIVES = {
+  "ffre":   { group: "Fission", label: "Fission fragment, dusty plasma", short: "Fission fragment", fam: "ffre", fuels: ["U-Am"], burn: 1, mEj: 0.68, ex: 0.1235, etaN: 0.90, hit: 0.80, Trad: 900, ispLo: 3e5, prop: "Hydrogen", tank: 0.10,
+              def: { T: 43, dest: "solarfocus", pay: 5e4 }, mass: { by: "P", ref: 1e9, x: 0.6, parts: { "Moderator and reflector": [52e3, "moder"], "Magnets": [40e3, "coil"], "Nozzle and structure": [6e3, "struct"], "Shield": [15.4e3, "shield"] } },
+              note: "A cloud of fissile dust, thin enough that fission fragments fly straight out, sits in a magnetic bottle inside a moderator. The fragments themselves, at a few percent of light speed, are the exhaust (Chapline; Clark and Sheldon; Werka's NIAC study). Isp is enormous, but 70% of the power stays behind as heat, so thrust is tiny." },
+  "ffre-ab":{ group: "Fission", label: "Fission fragment with afterburner", short: "Fragment + afterburner", fam: "ffre", ab: true, fuels: ["U-Am"], burn: 1, mEj: 0.68, ex: 0.365, etaN: 0.80, hit: 0.32, Trad: 750, ispLo: 3000, prop: "Hydrogen", tank: 0.10,
+              def: { isp: 32000, T: 4651, dest: "mars", pay: 1.7e5 }, mass: { by: "P", ref: 2.5e9, x: 0.6, parts: { "Moderator and reflector": [90e3, "moder"], "Magnets": [45e3, "coil"], "Nozzle and structure": [12e3, "struct"], "Shield": [25e3, "shield"] } },
+              note: "Hydrogen injected into the fragment beam is dragged along, trading Isp for roughly 100 times the thrust. Werka's 2.5 GW version flew a 260-day Mars round trip on paper. Much of the heat is mirrored out of the open core instead of being absorbed." },
+  "nswr":   { group: "Fission", label: "Nuclear salt water, 20% enriched", short: "Salt water, 20%", fam: "nswr", fuels: ["NSW-20"], burn: 0.001, ex: 1, etaN: 0.80, hit: 0, Trad: 900, ispLo: 1000, prop: "Water", tank: 0.04, tankFuel: true,
+              def: { T: 12.9e6, dest: "saturn", pay: 1e5 }, mass: { by: "T", ref: 12.9e6, x: 1, parts: { "Plenum, nozzle and feed": [33e3, "core"] } },
+              note: "Zubrin's 1991 concept: uranium salt dissolved in water is kept subcritical in neutron-absorbing pipes, then fissions continuously in a plenum as it streams out. Launch-class thrust at thousands of seconds, with an intensely radioactive exhaust. Whether the reaction stays in the plenum has never been shown." },
+  "nswr-hi":{ group: "Fission", label: "Nuclear salt water, 90% enriched, 90% burned", short: "Salt water, 90%", fam: "nswr", fuels: ["NSW-90"], burn: 0.90, ex: 1, etaN: 0.80, hit: 0, Trad: 900, ispLo: 5000, prop: "Water", tank: 0.04, tankFuel: true,
+              def: { T: 13e6, dest: "proxima", pay: 1e6 }, mass: { by: "T", ref: 12.9e6, x: 1, parts: { "Plenum, nozzle and feed": [330e3, "core"] } },
+              note: "Zubrin's interstellar extrapolation: the same idea with weapon-grade enrichment and nearly complete burn-up. The energy release per kilogram rises about 4000-fold; nothing known would contain it, so treat it as an upper bound." },
+  "orion":  { group: "Fission", label: "Orion, fission pulse units", short: "Orion, fission", fam: "orion", fuels: ["PU-fis"], burn: 1, ex: 0.018, etaN: 1, hit: 0, Trad: 900, ispLo: 1500, prop: "Inert mass", tank: 0.03, tankFuel: true, pulse: 1,
+              def: { T: 3.5e6, dest: "mars", pay: 1e5 }, mass: { by: "T", ref: 2e6, x: 0.7, parts: { "Pusher plate and shock absorbers": [80e3, "struct"], "Magazine and delivery": [27.9e3, "struct"] } },
+              note: "General Atomics, 1958–65: small nuclear charges go off behind a pusher plate on shock absorbers. The only torch drive here that needed no new physics. Test bans and politics ended it. Pulse units are treated as a given energy per kilogram, nothing more." },
+  "medusa": { group: "Fission", label: "Medusa (pulses behind a sail)", short: "Medusa", fam: "medusa", fuels: ["PU-tn", "PU-fis"], burn: 1, ex: 0.12, exF: { "PU-fis": 0.12 }, etaN: 1, hit: 0, Trad: 900, ispLo: 5000, prop: "Inert mass", tank: 0.03, tankFuel: true, pulse: 0.05,
+              def: { T: 1e6, dest: "jupiter", pay: 1e5 }, mass: { by: "T", ref: 2e6, x: 0.7, parts: { "Canopy and tethers": [15e3, "struct"], "Winch and delivery": [8e3, "struct"] } },
+              note: "Solem's variant (1991): the charge goes off between the ship and a huge parachute-like canopy ahead of it, which catches far more of the blast than a plate. Everything is in tension with a long stroke, so it is lighter and smoother than Orion." },
+  "magorion":{ group: "Fission", label: "MagOrion (pulses behind a superconducting ring)", short: "MagOrion", fam: "magorion", fuels: ["PU-fis", "PU-tn"], burn: 1, ex: 0.40, etaN: 1, hit: 0, Trad: 900, ispLo: 5000, prop: "Inert mass", tank: 0.03, tankFuel: true, pulse: 0.5,
+              def: { T: 1e7, dest: "jupiter", pay: 1e5 }, mass: { by: "T", ref: 1e7, x: 0.7, parts: { "Superconducting ring, 2 km": [60e3, "coil"], "Tethers and structure": [40e3, "struct"], "Magazine and delivery": [28e3, "struct"], "Radiation shield": [12e3, "shield"] } },
+              note: "Andrews and Zubrin, 1997: Orion with a magnetic sail for a pusher plate. Shaped charges go off about 2 km behind the ship; 80% of the yield becomes plasma and the field of a 2 km superconducting ring stops about half of it. Orion's plate manages 1–2%, so Isp is several times higher with the same charges. The ring is the hard part: brittle, and never built at that size. Its mass here is an assumption." },
+  "mmo":    { group: "Fission", label: "Mini-Mag Orion (pinch-driven microfission)", short: "Mini-Mag Orion", fam: "pinch", fuels: ["Fis"], burn: 0.10, ex: 0.75, col: 14, mRef: 11.9, etaN: 0.87, hit: 0.008, Trad: 1000, gain: 1000, etaD: 0.7, etaTap: 0.85, inert: 300, ispLo: 3000, prop: "Liner mass", tank: 0.05, pulse: 1,
+              def: { isp: 16000, T: 1.87e6, dest: "mars", pay: 1e5 }, mass: { by: "T", ref: 1.87e6, x: 0.7, parts: { "Magnetic nozzle (5 coils)": [120e3, "coil"], "Capacitors and pulse power": [30e3, "driver"], "Structure": [10e3, "struct"] } },
+              note: "Andrews Space's successor to Orion: a magnetic pinch triggers each small fission burst, and a magnetic nozzle replaces the plate, so there are no free-standing charges. The transmission-line stub consumed with each shot is most of the expellant." },
+  "st":     { group: "Fusion, steady", label: "Spherical torus (Discovery II)", short: "Spherical torus", fam: "torus", fuels: ["D-He3", "D-T", "D-D", "p-B11"], burn: 0.02, radK: 1, ncap: 0, etaN: 0.80, hit: 0.72, Trad: 1350, gain: 1000, etaD: 0.6, etaTap: 0.6, ispLo: 5000, prop: "Hydrogen", tank: 0.10,
+              def: { isp: 35435, T: 27800, dest: "jupiter", pay: 1.72e5 }, mass: { by: "P", ref: 7.9e9, x: 0.6, parts: { "First wall and blanket": [14e3, "core"], "Magnets and bracing": [206e3, "coil"], "Shield": [90e3, "shield"], "Power conversion and heating": [60e3, "driver"], "Truss and structure": [120e3, "struct"] } },
+              note: "NASA Glenn's 'Realizing 2001' ship: a compact tokamak whose escaping plasma heats hydrogen in a magnetic nozzle. The most completely worked-out steady fusion rocket. Neutrons and X-rays all land in the walls, and that heat sets its size." },
+  "mirror": { group: "Fusion, steady", label: "Tandem mirror", short: "Tandem mirror", fam: "mirror", fuels: ["D-He3", "D-T", "D-D"], burn: 0.05, radK: 1, ncap: 0, etaN: 0.75, hit: 0.7, Trad: 1200, gain: 20, etaD: 0.7, etaTap: 0.6, ispLo: 5000, prop: "Hydrogen", tank: 0.10,
+              def: { isp: 32000, T: 10600, dest: "jupiter", pay: 1e5 }, mass: { by: "P", ref: 3.2e9, x: 0.6, parts: { "Central-cell coils": [28e3, "coil"], "End-plug coils": [16e3, "coil"], "Shield": [20e3, "shield"], "Plug heating and power": [12e3, "driver"], "Structure": [8e3, "struct"] } },
+              note: "A straight magnetic tube pinched at both ends; one end is deliberately leaky, and what escapes is the exhaust. Naturally open, so no divertor, but holding plasma well enough takes strong plugs and a lot of recirculated power." },
+  "frc":    { group: "Fusion, steady", label: "Field-reversed (Direct Fusion Drive)", short: "Field-reversed", fam: "frc", fuels: ["D-He3", "D-D"], burn: 0.05, radK: 0.8, ncap: 0, etaN: 0.27, hit: 0.7, Trad: 700, gain: 10, etaD: 0.6, etaTap: 0.85, ispLo: 5000, prop: "Deuterium", tank: 0.10,
+              def: { isp: 10000, T: 7.5, dest: "pluto", pay: 1000 }, mass: { by: "P", ref: 2e6, x: 0.7, parts: { "Coils and cryostat": [900, "coil"], "Shield": [600, "shield"], "RF heating and power": [700, "driver"], "Structure": [250, "struct"] } },
+              note: "Princeton's PFRC: a small self-closed plasma heated by odd-parity radio waves. Cool gas flowing around it carries off the fusion products and becomes the exhaust. A megawatt-class probe engine rather than a torch, but the nearest of these to a working experiment." },
+  "fsz":    { group: "Fusion, steady", label: "Sheared-flow Z-pinch (Icarus Firefly)", short: "Sheared-flow pinch", fam: "zflow", fuels: ["D-D", "D-He3", "D-T", "p-B11"], burn: 0.707, radK: 1.35, ncap: 0, etaN: 0.90, hit: 0.14, Trad: 2700, gain: 10.9, etaD: 0.95, etaTap: 0.85, ispLo: 10000, prop: "Deuterium", tank: 0.0167,
+              def: { T: 6e5, dest: "proxima", pay: 1.5e5 }, mass: { by: "P", ref: 1.22e13, x: 0.6, parts: { "Magnetic nozzle and energy recapture": [110e3, "coil"], "Startup reactors": [50e3, "driver"], "Shield": [160e3, "shield"], "Structure": [130e3, "struct"] } },
+              note: "Shumlak's sheared-flow pinch as Freeland and Lamontagne's Icarus Firefly team scaled it up: a long, open, continuous D-D pinch carrying 5 MA at 235 kV, over a terawatt that must be recovered from the exhaust. About 65% of the fusion energy leaves as neutrons and X-rays, so the ship is a thin 750 m needle and most of its dry mass is boiling-beryllium radiators near 2700 K. Its exhaust speed implies burning about 70% of the fuel in one pass." },
+  "vista":  { group: "Fusion, pulsed", label: "Laser inertial (VISTA)", short: "Laser inertial", fam: "icf", fuels: ["D-T", "D-D", "D-He3"], burn: 0.35, radK: 0.15, col: 0.413, mRef: 0.050, etaN: 0.34, hit: 0.04, Trad: 1000, gain: 1500, etaD: 0.12, etaTap: 0.6, inert: 30, ispLo: 3000, prop: "Hydrogen", tank: 0.05, pulse: 30,
+              def: { isp: 16300, T: 2.4e5, dest: "mars", pay: 1e5 }, mass: { by: "P", ref: 225e9, x: 0.6, parts: { "Superconducting ring coil": [250e3, "coil"], "Coil shield": [200e3, "shield"], "Laser driver and optics": [150e3, "driver"], "Power conversion": [120e3, "driver"], "Conical frame": [250e3, "struct"] } },
+              note: "Lawrence Livermore's design study: 30 pellets a second lit by a laser behind a single superconducting ring. The ship is a hollow cone tucked behind the coil so that 96% of the neutrons and X-rays miss it: the trick every real torch needs." },
+  "daedalus":{ group: "Fusion, pulsed", label: "Electron-beam inertial (Daedalus)", short: "Daedalus", fam: "icf", fuels: ["D-He3", "D-D", "D-T"], burn: 0.175, burnF: { "D-D": 0.083, "D-T": 0.21 }, etaDF: 0.95, radK: 0.1, col: 0.51, mRef: 0.00284, etaN: 0.9647, hit: 0.003, Trad: 1600, gain: 66, etaD: 0.95, etaTap: 0.98, inert: 0, ispLo: 30000, prop: "Hydrogen", tank: 0.03, tankFuel: true, pulse: 250,
+              def: { T: 7.54e6, dest: "barnard", pay: 4.5e5 }, mass: { by: "P", ref: 43.8e12, x: 0.6, parts: { "Reaction chamber": [250e3, "core"], "Field coils": [130e3, "coil"], "Electron-beam driver": [120e3, "driver"], "Shield": [60e3, "shield"], "Structure": [100e3, "struct"] } },
+              note: "British Interplanetary Society, 1973–78: 250 D-He3 pellets a second for a 12%-of-light-speed flyby. The performance rests on 17.5% burn-up and a driver that wastes almost nothing. The flyby had no way to stop. Electrons are the weak point: they penetrate too far and heat the fuel early, so this driver needs about 15 times Halyard's ion-beam energy per gram of fuel, and better technology does not raise its burn-up here." },
+  "ionicf": { group: "Fusion, pulsed", label: "Ion-beam inertial (Halyard)", short: "Ion-beam inertial", fam: "icf", fuels: ["D-D", "D-He3", "D-T"], burn: 0.153, burnF: { "D-He3": 0.299, "D-T": 0.35 }, ionBeam: true, etaDF: 0.95, radK: 0.1, col: 1.02, mRef: 0.023, etaN: 0.90, hit: 0.003, Trad: 1600, gain: 867, etaD: 0.35, etaTap: 0.98, inert: 0, ispLo: 5000, prop: "Hydrogen", tank: 0.007, tankFuel: true, pulse: 15,
+              def: { T: 2.86e6, dest: "proxima", pay: 1e5 }, mass: { by: "P", ref: 18.2e12, x: 0.6, min: { "Ion accelerators": 100e3 }, parts: { "Reaction chamber": [250e3, "core"], "Field coils": [200e3, "coil"], "Ion accelerators": [450e3, "driver"], "Shield": [130e3, "shield"], "Structure": [170e3, "struct"] } },
+              note: "Beams of ions stop inside the target instead of reflecting off it, and accelerators turn 30–40% of their electricity into beam against 10–15% for lasers. Halyard's 1997 rework of Daedalus used a 1.4 GJ light-ion driver on 23 g D-D pellets, 15 a second, which avoids mining helium-3. Heavy ions are easier to aim but need accelerators kilometres long. The driver is never lighter here than ICAN-II's 100 t. The futuristic option gives the ions 95% driver efficiency and three times denser fuel, which about doubles the burn-up." },
+  "zpinch": { group: "Fusion, pulsed", label: "Pulsed Z-pinch with lithium liner", short: "Pulsed Z-pinch", fam: "pinch", fuels: ["D-T", "D-D"], burn: 0.10, radK: 0.5, col: 7.56, mRef: 0.020, etaN: 0.80, hit: 0.06, Trad: 1000, gain: 10, etaD: 0.8, etaTap: 0.85, inert: 200, ispLo: 3000, prop: "Lithium liner", tank: 0.05, pulse: 10,
+              def: { isp: 19436, T: 38120, dest: "mars", pay: 1.5e5 }, mass: { by: "P", ref: 5.8e9, x: 0.6, parts: { "Magnetic nozzle": [25e3, "coil"], "Capacitors and pulse power": [28e3, "driver"], "Shield": [11e3, "shield"], "Structure": [10e3, "struct"] } },
+              note: "NASA Marshall's vehicle study: megamp pulses crush a D-T column inside a lithium jet, ten times a second. The lithium soaks up most of the neutrons and becomes the propellant, turning D-T's worst feature into thrust." },
+  "mif":    { group: "Fusion, pulsed", label: "Metal-liner fusion (Fusion Driven Rocket)", short: "Fusion Driven Rocket", fam: "mif", fuels: ["D-T"], burn: 0.10, radK: 1, col: 18.4, mRef: 0.365, etaN: 0.90, hit: 0.10, Trad: 900, gain: 40, etaD: 0.5, ext: true, inert: 300, ispLo: 1000, prop: "Lithium liner", tank: 0.02, pulse: 0.1,
+              def: { isp: 2435, T: 900, dest: "mars", pay: 6.1e4 }, mass: { by: "P", ref: 1.2e7, x: 0.6, parts: { "Liner coils, capacitors, switches": [1.9e3, "driver"], "Nozzle": [500, "coil"], "Shield and thermal": [1.3e3, "shield"], "Structure": [2.5e3, "struct"] } },
+              note: "MSNW and the University of Washington (Slough): lithium rings are magnetically slammed onto a D-T plasmoid, trap its fusion energy and blow out of the nozzle as vapour. Solar arrays recharge the capacitors, so it needs no reactor. The lowest Isp here, but the fewest leaps." },
+  "orion-tn":{ group: "Fusion, pulsed", label: "Orion, thermonuclear pulse units", short: "Orion, thermonuclear", fam: "orion", fuels: ["PU-tn"], burn: 1, ex: 0.0072, etaN: 1, hit: 0, Trad: 900, ispLo: 2000, prop: "Inert mass", tank: 0.03, tankFuel: true, pulse: 1,
+              def: { T: 4e8, dest: "saturn", pay: 1e6 }, mass: { by: "T", ref: 2e6, x: 0.7, parts: { "Pusher plate and shock absorbers": [80e3, "struct"], "Magazine and delivery": [27.9e3, "struct"] } },
+              note: "The large late-Orion designs: bigger ships with bigger, more energetic pulse units reach about 12,000 s. It scales up beautifully and down not at all." },
+  "acmf":   { group: "Antimatter", label: "Antimatter-catalysed microfission (ICAN-II)", short: "Catalysed microfission", fam: "icf", fuels: ["FF-pbar"], burn: 0.03, ex: 0.80, etaN: 0.50, hit: 0.01, Trad: 1200, rad: "ldr", gain: 500, etaD: 0.3, etaTap: 0.6, inert: 60, ispLo: 3000, prop: "Silicon carbide shell", tank: 0.03, pulse: 1, pbarGain: 2e5,
+              def: { isp: 13500, T: 1.8e5, dest: "mars", pay: 8.2e4 }, mass: { by: "P", ref: 30e9, x: 0.6, parts: { "Engine structure and shell": [27e3, "core"], "Ion driver": [100e3, "driver"], "Power processing": [45e3, "driver"], "Antiproton traps": [5e3, "coil"], "Neutron shield": [45e3, "shield"] } },
+              note: "Penn State's ICAN-II: a few antiprotons spark fission in a compressed uranium and D-T pellet, which lights the rest. Antimatter is only the match, so nanograms suffice. The blast evaporates a silicon-carbide shell for thrust." },
+  "aim":    { group: "Antimatter", label: "Antimatter-initiated microfusion (AIMStar)", short: "Initiated microfusion", fam: "am", fuels: ["DHe-pbar"], burn: 0.05, ex: 0.74, etaN: 0.60, hit: 0.10, Trad: 900, gain: 20, etaD: 0.6, etaTap: 0.6, inert: 0, ispLo: 10000, prop: "Hydrogen", tank: 0.10, pulse: 50, pbarGain: 1e3,
+              def: { isp: 61000, T: 55, dest: "oort", pay: 100 }, mass: { by: "P", ref: 4e7, x: 0.6, parts: { "Antiproton trap": [300, "coil"], "Power and controls": [400, "driver"], "Shield": [250, "shield"], "Structure": [150, "struct"] } },
+              note: "Penn State's precursor probe: droplets of D-He3 are dropped into a cloud of trapped antiprotons, whose annihilation on a trace of fissile metal heats them to fusion. Small and pure enough for a 10,000 AU probe." },
+  "amplasma":{ group: "Antimatter", label: "Antimatter plasma core", short: "Antimatter plasma core", fam: "am", fuels: ["pbar"], burn: 1, ex: 0.30, etaN: 0.60, hit: 0.10, Trad: 1500, ispLo: 5000, prop: "Hydrogen", tank: 0.10, tankFuelK: 10,
+              def: { isp: 100000, T: 61000, dest: "saturn", pay: 1e5 }, mass: { by: "P", ref: 1.7e11, x: 0.6, parts: { "Magnetic bottle and nozzle": [250e3, "coil"], "Shield": [200e3, "shield"], "Structure": [50e3, "struct"] } },
+              note: "Antiprotons annihilate inside a magnetically held hydrogen plasma. Trapped pions give it part of their energy, and the plasma leaves through a magnetic nozzle. Hotter and faster than the gas-heating engines in the Thermal Rocket Explorer; gamma rays are the heat problem." },
+  "ambeam": { group: "Antimatter", label: "Pion drive, rigid ship (Frisbee)", short: "Pion drive, rigid", fam: "am", pion: true, fuels: ["pbar"], burn: 1, ex: PION.E, etaN: 0.85, hit: 0.016, Trad: 1500, rad: "ldr", prop: null, tank: 0.085, tankFuel: true,
+              def: { T: 1.174e7, dest: "barnard", pay: 6.73e6 }, mass: { by: "P", ref: 1.68e16, x: 0.6, parts: { "Magnet and its structure": [282e3, "coil"], "Magnet refrigeration": [3707e3, "driver"], "Power systems": [1065e3, "driver"], "Gamma shields": [471e3, "shield"], "Truss": [500e3, "struct"] } },
+              note: "Beamed-core antimatter as Robert Frisbee laid it out at JPL: magnet at the back, then a truss hundreds of kilometres long carrying droplet radiators, tanks and payload. A magnetic nozzle turns the charged pions from annihilation rearward before they decay; 38% of the energy leaves as gamma rays at once. The magnet shield soaks up under 2% of those, and that alone sets the size of the radiator. The nozzle here is Keane and Zhang's 85%; Frisbee used 36%." },
+  "valkyrie":{ group: "Antimatter", label: "Pion drive, towed ship (Valkyrie)", short: "Pion drive, Valkyrie", fam: "valkyrie", pion: true, fuels: ["pbar"], burn: 1, ex: PION.E, etaN: 0.85, hit: 7.5e-5, nozHeat: 1e-4, Trad: 1500, rad: "ldr", prop: null, tank: 0.02, tankFuel: true,
+              def: { T: 8.5e5, dest: "proxima", pay: 1.2e4 }, mass: { by: "P", ref: 6.7e14, x: 0.6, parts: { "Two engine coils": [20e3, "coil"], "Tungsten shadow shields": [6e3, "shield"], "10 km tethers": [4e3, "struct"], "Refrigeration and power": [6e3, "driver"] } },
+              note: "Charles Pellegrino and Jim Powell's answer to the heavy antimatter ship: put the engine in front and tow everything else 10 km behind it on tethers, like a boat pulling a water skier. Nothing is in compression, distance replaces shielding, and a bare coil lets nearly all the gamma rays go straight to space. A small tungsten shield 100 m back shadows the crew, and coolant droplets thrown ahead double as a dust shield. A spare engine at the tail does the stopping. Below about 0.2 c they would run it on antimatter-triggered fusion instead, which is not modelled. Published figures are only totals of 100–200 t, so the part masses are assumptions, and the heat share is an estimate for a 1 cm conductor in a 100 m radius coil." },
+};
+
+// ---------- beam-driven inertial fusion: burn-up by fuel and technology ----------
+// burn = X/(1+X) with X proportional to fuel rho*R ~ density^(2/3) * pellet mass^(1/3).
+// Anchors: Daedalus D-He3 17.5% (2.84 g), Halyard D-D 15.3% (23 g), VISTA D-T 35%.
+// Same compression, other pellet size: scale X by the cube root of the mass ratio (x2.01).
+// Futuristic ions: beam energy left over from better coupling buys 3x the fuel density
+// (assumption), so X rises by 3^(2/3) = 2.08. Electrons heat the fuel ahead of the shock
+// (long range, bremsstrahlung), which caps compression, so their burn-up is left alone.
+const DENS_ION = 3;
+const beamBurn = (dr, fuel, tech) => {
+  const near = dr.burnF?.[fuel] ?? dr.burn; if (tech !== "future" || !dr.ionBeam) return near;
+  const X = near / (1 - near) * DENS_ION ** (2 / 3); return X / (1 + X);
+};
+
+// ---------- technology ----------
+const TECH = {
+  near:   { label: "Near-term", k: { core: 1, coil: 1, shield: 1, driver: 1, struct: 1, moder: 1 }, radKg: 5, tankK: 1, thrustKg: 2e-4, dLoss: 1, arrayKg: 5, nozHeat: 0.01 },
+  future: { label: "Futuristic", k: { core: 0.3, coil: 0.05, shield: 1, driver: 0.05, struct: 0.05, moder: 1 }, radKg: 0.5, tankK: 0.1, thrustKg: 1e-5, dLoss: 0.4, arrayKg: 0.3, nozHeat: 3e-5 },
+};
+// shielding grows slowly with power (thickness ~ log of dose); everything else as the drive's exponent
+const SHIELD_X = 0.35;
+
+const DESTS = {
+  moon: { label: "Moon", m: 3.844e8 }, mars: { label: "Mars, closest", m: 0.52 * AU }, marsfar: { label: "Mars, far side of the Sun", m: 2.5 * AU },
+  ceres: { label: "Ceres", m: 1.8 * AU }, jupiter: { label: "Jupiter", m: 4.2 * AU }, saturn: { label: "Saturn", m: 8.5 * AU }, uranus: { label: "Uranus", m: 18.2 * AU }, neptune: { label: "Neptune", m: 29.1 * AU },
+  pluto: { label: "Pluto", m: 34 * AU }, solarfocus: { label: "Solar gravity focus", m: 550 * AU }, oort: { label: "Oort cloud", m: 10000 * AU },
+  proxima: { label: "Proxima Centauri", m: 4.24 * LY }, barnard: { label: "Barnard's Star", m: 5.96 * LY },
+};
+
+// two-sided radiator, emissivity 0.85, fin efficiency 0.85
+const radFlux = T => 2 * 0.85 * SIGMA * T ** 4 * 0.85;
+
+// ---------- radiator types ----------
+// Droplets and dust cool in flight, from the temperature they leave at to the one they are
+// caught at. With dT/dt ~ -T^4 the time-average of T^4 is 3 (T1 - T2) / (T2^-3 - T1^-3).
+//   ldr:   liquid-metal sheet, caught at 0.75 of the inlet temperature (tin: 750 -> 550 K, NASA)
+//   Curie: molten or solid ferromagnetic droplets that a field can only catch below their Curie point
+// sheet: kg per m2 of two-sided sheet [near-term, futuristic]
+// Curie-point magnets: 0.5, 0.4 and 0.2 kg/kW at 0.55, 0.85 and 8 MW, i.e. ~ P^-0.34, extrapolated
+// vapour pressure: log10(Pa) = vp[0] - vp[1] / T
+const RADS = {
+  panel: { label: "Solid panels or heat pipes" },
+  ldr:   { label: "Liquid droplets", out: 0.75, sheet: [0.42, 0.15] },
+  ni:    { label: "Curie-point droplets, nickel", metal: "nickel", Tc: 627, sheet: [0.3, 0.1], vp: [11.445, 20406], cp: 650, L: 6.4e6, M: 0.0587, melt: 1728, Lf: 2.98e5 },
+  fe:    { label: "Curie-point droplets, iron", metal: "iron", Tc: 1043, sheet: [0.3, 0.1], vp: [11.27, 19474], cp: 750, L: 6.1e6, M: 0.0558, melt: 1811, Lf: 2.47e5 },
+  co:    { label: "Curie-point droplets, cobalt", metal: "cobalt", Tc: 1394, sheet: [0.3, 0.1], vp: [11.42, 20440], cp: 680, L: 6.4e6, M: 0.0589, melt: 1768, Lf: 2.75e5 },
+};
+// A metal that leaves molten also gives up its heat of fusion, all of it at the melting point.
+const froze = (R, T1) => R.melt && T1 > R.melt ? R.Lf / R.cp : 0;
+const meanT = (T1, T2, R = {}) => { const f = froze(R, T1); return ((T1 - T2 + f) / ((T2 ** -3 - T1 ** -3) / 3 + (f ? f / R.melt ** 4 : 0))) ** 0.25; };
+// Share of the metal that boils off on one pass, and the heat it carries: independent of droplet size,
+// since radiation and evaporation both act on the surface. Emissivity of a bare metal droplet ~0.3.
+function boilOff(R, T1, T2) {
+  const N = 200, h = (T1 - T2) / N; let f = 0;
+  for (let i = 0; i < N; i++) { const T = T2 + (i + 0.5) * h, J = 10 ** (R.vp[0] - R.vp[1] / T) * Math.sqrt(R.M / (2 * Math.PI * 8.314 * T)); f += J * R.cp * h / (0.3 * SIGMA * T ** 4 + J * R.L); }
+  if (froze(R, T1)) { const T = R.melt, J = 10 ** (R.vp[0] - R.vp[1] / T) * Math.sqrt(R.M / (2 * Math.PI * 8.314 * T)); f += J * R.Lf / (0.3 * SIGMA * T ** 4 + J * R.L); }
+  return f;
+}
+// default hot end: the drive's own, but well clear of the temperature a Curie-point spray is caught at
+const hotEnd = (type, T) => Math.max(T, 1.5 * (RADS[type]?.Tc ?? 0));
+function radiator(type, heat, Tin, tech, sheetKg, panelKg) {
+  const R = RADS[type] ?? RADS.panel, i = tech === "future" ? 1 : 0;
+  if (!R.sheet) { const A = heat / radFlux(Tin), kg = sheetKg ?? panelKg; return { A, kg: A * kg, radKg: kg, Tin, Tout: Tin, Tm: Tin }; }
+  let T1 = Tin, T2 = R.Tc ?? Tin * R.out; const low = T1 < T2 * 1.1; if (low) T1 = T2 * 1.1;
+  const Tm = meanT(T1, T2, R), A = heat / (2 * 0.8 * SIGMA * Tm ** 4), kg = sheetKg ?? R.sheet[i];
+  const magnet = R.Tc && heat > 0 ? 0.2 * (heat / 1000) * (heat / 8e6) ** -0.34 * TECH[tech].k.coil : 0;
+  const out = { A, kg: A * kg + magnet, magnet, radKg: kg, Tin: T1, Tout: T2, Tm, low };
+  if (R.vp) { out.boil = boilOff(R, T1, T2); out.flow = heat / (R.cp * (T1 - T2 + froze(R, T1)) + out.boil * R.L); }
+  return out;
+}
+
+// momentum per second of a stream with rest-mass flow M (kg/s) and kinetic power K (W)
+const momentum = (M, K) => Math.sqrt(K * (K + 2 * M * C2)) / C;
+
+// Straight-line burn at constant thrust. Rapidity gained y = (w/c) ln(m0/m).
+// Returns ship-independent integrals for one burn from mass ma down to mb, starting
+// (or ending) at rest: Earth-frame distance, Earth time, ship time.
+let FASTLEG = false;
+function leg(ma, mb, w, mdot, decel) {
+  const N = FASTLEG ? 16 : 48, tau = (ma - mb) / mdot; let x = 0, t = 0;
+  for (let i = 0; i <= N; i++) {
+    const m = ma - (ma - mb) * i / N, y = w / C * (decel ? Math.log(m / mb) : Math.log(ma / m));
+    const s = i === 0 || i === N ? 1 : i % 2 ? 4 : 2;
+    x += s * Math.sinh(y); t += s * Math.cosh(y);
+  }
+  const h = tau / N / 3;
+  return { x: C * x * h, t: t * h, tau };
+}
+
+class TorchModel {
+  shares(dr, fu, a, mPulse) {       // exhaust, neutron, X-ray/gamma shares of the reaction energy
+    const column = dr.col ? dr.col * Math.cbrt(mPulse / dr.mRef) : 0;
+    if (fu.fn != null && dr.ex == null) {
+      const cap = a.ncap ?? (dr.col ? 1 - Math.exp(-column / fu.lam) : 0);
+      const rad = clamp(a.rad ?? (dr.col ? Math.min(fu.rad, fu.rad * dr.radK * Math.exp(-(column - dr.col) / LAM_X)) : Math.min(0.85, fu.rad * dr.radK)), 0, 1 - fu.fn);
+      return { ex: Math.max(0, 1 - fu.fn - rad) + cap * fu.fn, n: fu.fn * (1 - cap), rad, cap, column };
+    }
+    let ex = a.ex ?? dr.ex;
+    if (dr.col && a.ex == null) ex = clamp(1 - (1 - ex) * Math.exp(-(column - dr.col) / LAM_FIS), 0.3, 0.94);   // ~6% always leaves as neutrinos and late decay heat
+    return { ex, n: 0, rad: dr.pion ? PION.gamma : 1 - ex, cap: null, column };
+  }
+
+  // One engine at reaction power Pf (W). isp null = no added propellant
+  // Capture depends on the mass per pulse, which depends on the jet, which depends on capture: iterate.
+  engine(d, Pf) {
+    const dr = DRIVES[d.drive]; if (!dr.col) return this.engineAt(d, Pf, 1);
+    const rate = d.adv?.pulse ?? dr.pulse, run = q => {
+      let m = dr.mRef, E; for (let k = 0; k < 60; k++) { E = this.engineAt(q, Pf, m); if (E.error) { m *= 4; if (k > 20) return E; continue; } const n = E.mdot / rate; if (Math.abs(n / m - 1) < 1e-7) break; m = n; } return E;
+    };
+    const top = run({ ...d, isp: null }); if (top.error) return top;
+    if (d.isp == null || d.isp >= top.ispMax * 0.9999) return top;
+    const E = run(d); if (E.error) return E;
+    E.ispMax = top.ispMax; E.ispLo = Math.min(dr.ispLo, top.ispMax * 0.5); return E;
+  }
+  // Reaction power that gives a wanted thrust
+  forThrust(d, T) {
+    let P = 1e9, E = this.engine(d, P); if (!DRIVES[d.drive].col) return E.error ? E : this.engine(d, P * T / E.T);
+    for (let k = 0; k < 60; k++) { if (E.error) { P *= 10; if (k > 12) return E; } else { const q = T / E.T; if (Math.abs(q - 1) < 1e-8) break; P *= q; } E = this.engine(d, P); }
+    return E;
+  }
+  engineAt(d, Pf, mPulse) {
+    const dr = DRIVES[d.drive], fu = FUELS[d.fuel], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {};
+    const burn = a.burn ?? beamBurn(dr, d.fuel, d.tech), etaN = a.etaN ?? dr.etaN, hit = a.hit ?? dr.hit, inert = a.inert ?? dr.inert ?? 0;
+    const e = (a.yieldE ?? fu.e) * (fu.x ?? 1), sh = this.shares(dr, fu, a, mPulse);
+    const fuelBurned = Pf / e, fuel = fuelBurned / burn, inertFlow = fuel * inert;
+    // driver
+    const gain = a.gain ?? (dr.burnF ? dr.gain * beamBurn(dr, d.fuel, d.tech) * fu.e / (dr.burn * FUELS[dr.fuels[0]].e) : dr.gain);   // same beam energy per pellet: yield follows burn-up
+    const etaD = !gain ? 1 : a.etaD ?? (d.tech === "future" && dr.etaDF ? dr.etaDF : 1 - (1 - dr.etaD) * K.dLoss);
+    const Pdel = gain ? Pf / gain : 0, Pel = Pdel / etaD;
+    const etaTap = dr.etaTap ?? 1, Ptap = dr.ext ? 0 : Pel / etaTap;
+    const Pplasma = sh.ex * Pf + Pdel, Pnozzle = Pplasma - Ptap;
+    if (!(Pnozzle > 0)) return { error: `The driver needs more power (${sig(Ptap / 1e6)} MW) than the plasma carries (${sig(Pplasma / 1e6)} MW): raise the gain or the driver efficiency` };
+    // jet
+    let jet, thrustFn;
+    const mFuelOut = dr.pion ? fuel * PION.M : fuel * (dr.mEj ?? 1) - Pf / C2 * (dr.pion ? 0 : 1);
+    if (dr.pion) { thrustFn = () => etaN * momentum(mFuelOut, (PION.E - PION.M) * Pf); }
+    else { jet = etaN * Pnozzle; thrustFn = A => momentum(Math.max(0, mFuelOut) + inertFlow + A, jet); }
+    const used = fuel * (dr.mEj ?? 1) + inertFlow;         // mass leaving the ship before any added propellant
+    const ispMax = thrustFn(0) / used / G0;
+    let A = 0, isp = ispMax;
+    if (!dr.pion && d.isp != null && d.isp < ispMax * 0.9999) {
+      // momentum(M, jet) = w q with q = used + A and M = q - gone: quadratic in q
+      const w = d.isp * G0, gone = used - Math.max(0, mFuelOut) - inertFlow, qa = w * w * C2, qb = jet * C2;
+      A = Math.max(0, (qb + Math.sqrt(Math.max(0, qb * qb - qa * (2 * jet * C2 * gone - jet * jet)))) / qa - used); isp = thrustFn(A) / (used + A) / G0;
+    }
+    const T = thrustFn(A), mdot = used + A;
+    if (dr.pion) jet = etaN * (PION.E - PION.M) * Pf;
+    // energy ledger
+    const nozzleLoss = dr.pion ? (1 - etaN) * (PION.E - PION.M) * Pf : Pnozzle - jet;
+    const Pn = sh.n * Pf, Pr = sh.rad * Pf;
+    const nozHeat = a.nozHeat ?? Math.min(dr.nozHeat ?? 1, K.nozHeat);
+    const heatN = hit * Pn, heatR = hit * Pr, heatD = Pel - Pdel, heatTap = Ptap - (dr.ext ? 0 : Pel), heatNoz = ["orion", "medusa", "magorion", "nswr"].includes(dr.fam) ? 0 : nozHeat * nozzleLoss;
+    const heat = heatN + heatR + heatD + heatTap + heatNoz;
+    return { Pf, T, isp, ispMax, w: isp * G0, mdot, fuel, fuelBurned, inertFlow, A, jet, sh, burn, etaN, hit, inert, gain, etaD, Pdel, Pel, Ptap, Pplasma, nozzleLoss, nozHeat, Pn, Pr,
+      rate: a.pulse ?? dr.pulse, mPulse: dr.pulse ? mdot / (a.pulse ?? dr.pulse) : null, heat, heatN, heatR, heatD, heatTap, heatNoz, e, yieldE: a.yieldE ?? fu.e, ispLo: dr.pion ? ispMax : Math.min(dr.ispLo, ispMax * 0.5) };
+  }
+
+  evaluate(d) { FASTLEG = !!d.fast; try { return this.evaluate_(d); } finally { FASTLEG = false; } }
+  // Quickest trip for a given payload and start mass, over this drive's Isp and size
+  quickest(d, drive, m0) {
+    const dr = DRIVES[drive], fuel = dr.fuels.includes(d.fuel) ? d.fuel : dr.fuels[0]; let best = null;
+    const base = { ...d, rad: undefined, drive, fuel, sizeBy: "thrust", profile: "coast", fast: true, adv: { rMax: 50 }, thrust: dr.def.T, isp: null };
+    const top = this.forThrust(base, base.thrust); if (top.error) return null;
+    const nI = dr.pion ? 1 : 11;
+    for (let i = 0; i < nI; i++) {
+      const isp = i === nI - 1 ? null : top.ispLo * (top.ispMax / top.ispLo) ** (i / (nI - 1)), kT = dr.tank * (TECH[d.tech] ?? TECH.near).tankK;
+      const lo = dr.def.T * 1e-3, hi = Math.max(dr.def.T * 100, Math.min(1e11, m0 * G0)), nJ = Math.ceil(3.2 * Math.log10(hi / lo));
+      for (let j = 0; j <= nJ; j++) {
+        const thrust = lo * (hi / lo) ** (j / nJ), q = { ...base, isp, thrust };
+        const e = this.massOf(q); if (!e) continue;
+        const prop = (m0 - e.engine - d.payload) / (1 + kT); if (!(prop > 0.01 * m0)) continue;
+        q.dv = e.w * Math.log(m0 / (m0 - prop));
+        let r; try { r = this.evaluate(q); } catch (_) { continue; }
+        if (!r.error && isF(r.mission.tE) && (!best || r.mission.tE < best.tE)) best = { tE: r.mission.tE, isp: r.isp, thrust, drive };
+      }
+    }
+    return best;
+  }
+  massOf(d) {
+    const E = this.forThrust(d, d.thrust); if (E.error) return null;
+    const { parts } = this.mass(d, E);
+    return { engine: Object.values(parts).reduce((s, v) => s + v, 0), w: E.w };
+  }
+  mass(d, E) {
+    const dr = DRIVES[d.drive], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {}, Pf = E.Pf;
+    const M = dr.mass, x = M.by === "P" ? Pf / M.ref : E.T / M.ref, parts = {}, rad = radiator(d.rad ?? dr.rad ?? "panel", E.heat, a.Trad ?? hotEnd(d.rad ?? dr.rad, dr.Trad), d.tech in TECH ? d.tech : "near", a.radKg, K.radKg);
+    for (const [n, [kg, kind]] of Object.entries(M.parts)) parts[n] = kg * x ** (kind === "shield" ? SHIELD_X : M.x) * K.k[kind] * (a.engineK ?? 1);
+    for (const [n, kg] of Object.entries(M.min ?? {})) parts[n] = Math.max(parts[n], kg * K.k[M.parts[n][1]] * (a.engineK ?? 1));
+    if (dr.ext) parts["Solar arrays for the driver"] = E.Pel / 1000 * K.arrayKg;
+    if (E.heat > 0) parts["Radiators"] = rad.kg;
+    parts["Thrust structure"] = E.T * K.thrustKg;
+    return { parts, rad };
+  }
+  evaluate_(d) {
+    const dr = DRIVES[d.drive], fu = FUELS[d.fuel], K = TECH[d.tech] ?? TECH.near, a = d.adv ?? {}, warn = [];
+    if (!dr || !dr.fuels.includes(d.fuel)) throw new Error("that fuel is not used by this drive");
+    const E = d.sizeBy === "thrust" ? this.forThrust(d, d.thrust) : this.engine(d, d.power); if (E.error) return E;
+    const Pf = E.Pf;
+    // ---- mass ----
+    const { parts, rad } = this.mass(d, E), Arad = rad.A, Trad = rad.Tin, radKg = rad.radKg;
+    const engine = Object.values(parts).reduce((s, v) => s + v, 0);
+    const kT = (a.tank ?? dr.tank) * K.tankK;
+    // ---- mission ----
+    const D = d.dist, w = E.w, md = E.mdot, dry = engine + d.payload, stop = d.stop !== false;
+    const ship = dv => { const r = Math.exp(Math.min(700, dv / w)), den = 1 - kT * (r - 1); if (!(den > 0)) return null; const prop = (r - 1) * dry / den; return { prop, m1: dry + kT * prop, m0: dry + (1 + kT) * prop, r }; };
+    const fly = (s, dv) => {         // full burn: all to speed (flyby), or half the rapidity each way
+      if (!stop) { const l = leg(s.m0, s.m1, w, md, false); return { x: l.x, t: l.t, tau: l.tau, y: dv / C }; }
+      const mm = s.m0 * Math.exp(-dv / 2 / w), p = leg(s.m0, mm, w, md, false), q = leg(mm, s.m1, w, md, true);
+      return { x: p.x + q.x, t: p.t + q.t, tau: p.tau + q.tau, y: dv / 2 / C };
+    };
+    const rMax = a.rMax ?? 10, dvCap = Math.min(w * Math.log(1 + 0.999 / kT), w * Math.log(rMax), 12 * C);
+    const reach = v => { const s = ship(v); return s ? fly(s, v).x : Infinity; };
+    const want = d.profile === "torch" ? dvCap : Math.min(d.dv, dvCap);
+    let dv = want, forced = false, coasting = true;
+    if (reach(want) >= D) {                       // enough push to burn the whole way: find the Δv that just does it
+      let lo = 0, hi = want; for (let k = 0; k < (d.fast ? 26 : 50); k++) { const m = 0.5 * (lo + hi); if (reach(m) >= D) hi = m; else lo = m; }
+      dv = hi; coasting = false;
+    } else forced = d.profile === "torch";
+    const s = ship(dv), f = fly(s, dv), coastX = Math.max(0, D - f.x), vPeak = C * Math.tanh(f.y), gam = Math.cosh(f.y);
+    const tE = f.t + coastX / vPeak, tS = f.tau + coastX / vPeak / gam;
+    const a0 = E.T / s.m0, a1 = E.T / s.m1;
+    const mission = { dv, dvCap, prop: s.prop, m0: s.m0, m1: s.m1, r: s.m0 / s.m1, tank: kT * s.prop, tE, tS, burnS: f.tau, coastX, coasting, forced, vPeak, gam, a0, a1, D, stop, frac: d.payload / s.m0,
+      fuelUsed: s.prop * E.fuel / (md || 1), pbar: null };
+    if (dr.fuels[0] === "pbar") mission.pbar = mission.fuelUsed / 2;
+    else if (dr.pbarGain) mission.pbar = (E.Pf * f.tau) / (a.pbarGain ?? dr.pbarGain) / (2 * C2);
+    // ---- neutrons and the exhaust as hazards ----
+    const nRate = E.Pn / ((fu.En ?? 2) * 1.602e-13);
+    const rDose = fu.En ? Math.sqrt(nRate * 5.2e-14 * 3600 / 1e-3 / (4 * Math.PI)) : 0;         // 1 mSv/h, bare
+    const rJet = Math.sqrt(E.jet / (Math.PI * Math.tan(10 * Math.PI / 180) ** 2 * 1000));        // 1 kW/m² in a 10° half-angle plume
+    // ---- warnings ----
+    if (forced) warn.push(`Burning all the way would take a mass ratio above ${sig(rMax)} (or more tank than the ship can carry), so it burns ${fv(dv)} of Δv and coasts the rest. Raise the limit under Advanced Controls, or raise the Isp`);
+    if (a0 < 0.006) warn.push(`Starts at only ${sig(a0 / G0 * 1000)} milli-g, below the Sun's own pull at Earth (0.6 milli-g): the straight-line trip time is optimistic`);
+    { const M = dr.mass, big = M.by === "P" ? Pf / M.ref : E.T / M.ref; if (big > 100) warn.push(`${sig(big, 2)} times the size of the study its engine mass is scaled from: treat the engine mass as a guess`); }
+    if (a1 > 5 * G0) warn.push(`${sig(a1 / G0)} g as the tanks empty: a human crew would have to throttle back`);
+    if (dr.fam === "nswr") warn.push("Assumes flowing water keeps the plenum walls cool and that no heat reaches the ship; neither has been demonstrated");
+    if (["orion", "magorion", "nswr"].includes(dr.fam)) warn.push("Exhaust is full of fission products: not for use near a planet or another ship");
+    if (d.fuel === "p-B11" && dr.fam === "torus") warn.push("At equal ion and electron temperature p-B11 loses about as much power to X-rays as it makes; this assumes electrons are kept cooler");
+    if (d.drive === "fsz" && Pf < 1e12 && a.gain == null) warn.push("Much smaller than Firefly: a pinch needs millions of amps whatever its thrust, so the gain would probably fall below the study value used here");
+    if (d.drive === "magorion") warn.push("The ring has never been built at this size; the engine mass is an assumption, not a study value");
+    if (d.drive === "valkyrie") warn.push(`Rests on the ship absorbing only ${sig(100 * E.hit, 2)}% of the gamma rays: raise "Radiation that hits the ship" to see the radiators take over`);
+    if (E.heat > 0) {
+      const type = d.rad ?? dr.rad ?? "panel", R = RADS[type];
+      if (rad.low) warn.push(`A ${R.metal ? R.metal + " Curie-point" : "droplet"} radiator has to start hotter than ${sig(rad.Tout)} K, where its droplets are caught: using ${sig(rad.Tin)} K`);
+      const lost = rad.boil * rad.flow * mission.burnS;
+      if (lost > 0.01 * mission.m1) warn.push(`At ${sig(rad.Tin)} K about ${sig(100 * rad.boil, 2)}% of the ${R.metal} boils off on every pass: ${sig(lost / 1000, 2)} t over the burn, more than ${lost > mission.m1 ? "the whole empty ship" : "1% of the empty ship"}, unless the vapour is caught too or the droplets are coated`);
+      if (type === "ldr" && rad.Tin > 1400) warn.push(`Droplets at ${sig(rad.Tin)} K: common choices such as tin and lithium evaporate too fast this hot, so this needs a refractory liquid metal`);
+    }
+    const wall = E.Pn + E.Pr;
+    if (E.heat / Pf > 0.5 && dr.group.startsWith("Fission")) warn.push(`${Math.round(100 * E.heat / Pf)}% of the reactor's power has to be radiated away`);
+    if (parts.Radiators > 0.5 * engine) warn.push(`Radiators are ${Math.round(100 * parts.Radiators / engine)}% of the engine mass: heat, not thrust, sets the size of this ship`);
+    return { drive: d.drive, fuel: d.fuel, E, isp: E.isp, thrust: E.T, power: Pf, mass: { parts, engine, rad, radKg, Arad, Trad, kT }, sp: E.jet / engine, tw: E.T / engine / G0, mission, warn, haz: { rDose, rJet, nRate, wall } };
+  }
+}
+function sig(x, n = 3) { if (!isF(x)) return "–"; const a = Math.abs(x); if (a === 0) return "0"; if (a >= 1e6) return Number(x.toPrecision(n)).toLocaleString("en-US"); const k = Math.max(0, n - 1 - Math.floor(Math.log10(a))); return x.toFixed(Math.min(k, 6)); }
+function fv(v) { return v >= 0.01 * C ? sig(v / C) + " c" : sig(v / 1000) + " km/s"; }
+
+return { RADS, G0, C, AU, LY, YEAR, DAY, FUELS, DRIVES, TECH, DESTS, PION, TorchModel, radFlux, momentum, sig };
+})();
+if (typeof module !== "undefined") module.exports = TORCH;
+</script>
+<script>
+{
+const { RADS, G0, C, AU, LY, YEAR, DAY, FUELS, DRIVES, TECH, DESTS, PION, TorchModel, sig: sigM } = TORCH;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isF = Number.isFinite, f0 = x => isF(x) ? x.toFixed(0) : "–", f1 = x => isF(x) ? x.toFixed(1) : "–";
+const sig = (x, n = 3) => { if (!isF(x)) return "–"; const a = Math.abs(x); if (a === 0) return "0"; if (a >= 1000) return Number(x.toPrecision(n)).toLocaleString("en-US"); if (a < 1e-4) return x.toExponential(n - 1).replace("e-", " × 10⁻").replace(/⁻(\d+)$/, (_, d) => "⁻" + [...d].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")); return x.toFixed(Math.max(0, n - 1 - Math.floor(Math.log10(a)))); };
+const unit = (x, u, steps) => { if (!isF(x)) return "–"; for (const [m, p] of steps) if (Math.abs(x) >= m * 0.9995) return sig(x / m) + " " + p + u; const [m, p] = steps.at(-1); return sig(x / m) + " " + p + u; };
+const SI = [[1e18, "E"], [1e15, "P"], [1e12, "T"], [1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"]];
+const fW = x => unit(x, "W", SI), fN = x => unit(x, "N", SI);
+const fKg = x => !isF(x) ? "–" : x === 0 ? "0" : x >= 999.5e6 ? sig(x / 1e9) + " million t" : x >= 999.5 ? sig(x / 1e3) + " t" : x >= 0.9995 ? sig(x) + " kg" : unit(x * 1e3, "g", [[1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]]);
+const fT = s => !isF(s) ? "–" : s < 5400 ? sig(s / 60) + " min" : s < 2 * DAY ? sig(s / 3600) + " h" : s < YEAR ? sig(s / DAY) + " days" : sig(s / YEAR) + " years";
+const fV = v => v >= 0.01 * C ? sig(v / C) + " c" : v >= 1000 ? sig(v / 1000) + " km/s" : f0(v) + " m/s";
+const fIsp = i => sig(i) + " s", fG = a => a >= 0.0995 * G0 ? sig(a / G0) + " g" : a >= 1e-4 * G0 ? sig(a / G0 * 1000) + " milli-g" : sig(a / G0 * 1e6) + " micro-g";
+const fM = x => x >= LY * 0.1 ? sig(x / LY) + " ly" : x >= 0.1 * AU ? sig(x / AU) + " AU" : x >= 1000 ? sig(x / 1000) + " km" : sig(x) + " m";
+const pct = x => { const p = 100 * x; return p >= 9.95 ? f0(p) + "%" : p >= 0.095 ? f1(p) + "%" : p > 0 ? "<0.1%" : "0%"; };
+
+const MAP = { thr: [0.1, 1e11, 1], pow: [1e5, 1e19, 1], pay: [10, 1e10, 1], dv: [1e3, 6e8, 1] };
+const toV = (m, t) => m[2] ? m[0] * Math.pow(m[1] / m[0], t / 1000) : m[0] + (m[1] - m[0]) * t / 1000;
+const clampT = (m, v) => Math.min(1000, Math.max(0, Math.round(1000 * (m[2] ? Math.log(v / m[0]) / Math.log(m[1] / m[0]) : (v - m[0]) / (m[1] - m[0])))));
+const fA = a => a >= 1e5 ? sig(a / 1e6) + " km²" : sig(a) + " m²", fTr = () => { const q = R.mass.rad; return q.Tout < q.Tin ? f0(q.Tin) + " → " + f0(q.Tout) + " K" : f0(q.Tin) + " K"; };
+const M = new TorchModel(); let st, R = null, L = null;
+
+// ---------- presets: every drive at its published point, plus a few ships ----------
+const PRESETS = [
+  ["Fission fragment (Werka 2012)", "ffre", { payload: 5e4 }], ["Fission fragment with afterburner (Werka 2014)", "ffre-ab", {}],
+  ["Nuclear salt water (Zubrin 1991)", "nswr", { profile: "coast", dv: 6e4 }], ["Interstellar salt water (Zubrin)", "nswr-hi", { profile: "coast", dv: 0.036 * C, thrust: 1.3e7, stop: false }],
+  ["Orion, 10 m (General Atomics)", "orion", { profile: "coast", dv: 3e4 }], ["Medusa (Solem)", "medusa", { profile: "coast", dv: 2e5 }], ["MagOrion (Andrews and Zubrin 1997)", "magorion", { profile: "coast", dv: 3e5 }], ["Mini-Mag Orion (Andrews)", "mmo", { profile: "coast", dv: 1e5 }],
+  ["Discovery II (NASA Glenn 2001)", "st", {}], ["Tandem mirror, D-He3", "mirror", {}], ["Direct Fusion Drive, Pluto orbiter", "frc", {}], ["Icarus Firefly, 100-year Alpha Centauri", "fsz", { profile: "coast", dv: 0.089 * C }], ["Firefly-type ferry to Saturn, D-He3", "fsz", { fuel: "D-He3", isp: 2e5, thrust: 1e5, payload: 1e5, dest: "saturn", note: "Not a published ship: the Firefly engine scaled down about 75 times and run rich in deuterium propellant for thrust." }],
+  ["VISTA (Livermore)", "vista", {}], ["Daedalus, first stage", "daedalus", { stop: false, profile: "coast", dv: 0.0712 * C, payload: 4.48e6, note: "The payload here is the whole fuelled second stage, about 4,500 t." }],
+  ["Halyard starship, light-ion driver (1997)", "ionicf", { profile: "coast", dv: 0.1 * C, adv: { rMax: 110 } }], ["Futuristic ion-beam starship, D-He3", "ionicf", { fuel: "D-He3", tech: "future", thrust: 7.54e6, payload: 4.5e5, dest: "barnard", profile: "coast", dv: 0.18 * C, adv: { rMax: 30 }, note: "Not a published ship: Daedalus\u2019s thrust and payload with futuristic ion beams, and unlike Daedalus it stops at Barnard\u2019s Star." }], ["Heavy-ion fusion ferry to Jupiter, D-T", "ionicf", { fuel: "D-T", isp: 3e4, thrust: 1e5, dest: "jupiter", adv: { gain: 100, pulse: 10 }, note: "Not a published ship: power-plant values for heavy-ion fusion (gain of about 100, 35% driver efficiency, 10 shots a second) with hydrogen added for thrust." }], ["Pulsed Z-pinch (NASA Marshall)", "zpinch", {}], ["Fusion Driven Rocket, 90-day Mars", "mif", {}], ["Orion, 10,000 t advanced", "orion-tn", { profile: "coast", dv: 1e5 }],
+  ["ICAN-II (Penn State)", "acmf", { profile: "coast", dv: 1e5 }], ["AIMStar (Penn State)", "aim", { stop: false, profile: "coast", dv: 9.5e5 }], ["Antimatter plasma core", "amplasma", {}], ["Frisbee beamed-core starship, one stage to 0.25 c", "ambeam", { stop: false, profile: "coast", dv: 0.2554 * C, adv: { etaN: 0.36 }, note: "Frisbee's thrust (11.7 MN), nozzle (36%), payload and dust shield. His published power for it, 996 TW of gamma rays, cannot be right as quoted: no annihilation engine can push harder than its power divided by the speed of light, which here is 8.8 MN. The model needs about 17,000 TW in all, so its radiators and dry mass come out heavier than his 71,000 t." }], ["Valkyrie starship (Pellegrino and Powell)", "valkyrie", { adv: { rMax: 23 }, note: "About 2,200 t of fuel for a ship of about 100 t. That mass ratio of 22 is widely quoted for reaching 0.92 c and stopping, but it is not reachable: it is close to the 24 a perfect light-beam rocket would need, but pions carry only 62% of the energy, and the ratio comes out above 600. At a ratio of 22 the model peaks near 0.65 c." }],
+  ["One-g fusion liner to Saturn", "fsz", { ship: true, tech: "future", fuel: "D-He3", thrust: 1.3e7, payload: 5e5, dest: "saturn", adv: { hit: 0.002, etaN: 0.98, gain: 50 }, isp: 1e6, note: "What fiction's torch ships ask for: about one g on average, all the way. Built on the Firefly pinch burning D-He3, it takes futuristic masses, 71% burn-up, a gain of 50 and a ship that intercepts one part in five hundred of the radiation. Raise that share and watch the radiators take over." }],
+  ["One-g Valkyrie to Neptune", "valkyrie", { ship: true, tech: "future", thrust: 1.45e6, payload: 1e5, dest: "neptune", note: "The towed layout is what makes this work: the same trip with the rigid pion ship stalls below a twentieth of a g, because its shields and truss soak up two hundred times more of the gamma rays. The catch is the antiprotons, which no factory could supply." }],
+  ["Torus worldship, 100,000 people (after Hein 2012)", "ionicf", { ship: "Worldship", isp: 341000, thrust: 1e9, payload: 9.6e9, dest: "proxima", profile: "coast", dv: 0.02 * C, note: "A small worldship by the standards of the literature, from Hein and colleagues: stacked Stanford tori for 100,000 people, 10 million tonnes dry with 50 million tonnes of propellant, cruising at 1% of light speed. That mass ratio with a rocket stop at the far end implies an Isp near 341,000 s, set here. The study assumed a Daedalus-type engine; this uses the ion-beam drive on D-D, because 50 million tonnes of propellant would otherwise need tens of millions of tonnes of helium-3. The study gives no thrust in the source used, so 1 GN is assumed. Payload is the habitat with everything in it." }],
+  ["ISV Venture Star, braking from 0.7 c (Avatar)", "valkyrie", { ship: "Fictional ships", tech: "future", thrust: 6e7, payload: 5e5, dest: "proxima", stop: false, profile: "coast", dv: Math.atanh(0.7) * C, note: "From the films: a towed antimatter ship modelled on Valkyrie, 350 t of cargo, 0.7 c, and about five and a half months of thrust at 1.5 g. A laser sail does one end of each trip, so the engines only have to change speed once; the burn shown stands for either leg. Assumed here: 500 t for cargo and hull, and a thrust chosen to match the length of the burn. What does not match is the steady 1.5 g: at constant thrust the ship goes from under one g to about five as it empties, so it would have to throttle down. The \u0394v is above 0.7 c because it is counted in ship time." }],
+  ["Rocinante, cruising to Saturn (The Expanse)", "ionicf", { ship: "Fictional ships", fuel: "D-He3", tech: "future", thrust: 6.37e6, payload: 2e5, dest: "saturn", note: "The thrust is the cruise figure from ToughSF's engineering analysis of the Epstein drive, not from the books. That analysis assumes an exhaust of 6.3% of light speed, a 250 t empty ship and 10 to 12 days to Saturn. The 200 t for hull and crew is assumed here, and ion beams stand in for the ship's lasers. The exhaust and the trip come out close. The mass does not: the engine alone weighs more than that whole ship, so the show's 12 g sprints are out of reach, and so is a ship with no visible radiators." }],
+  ["Michael, launching from Earth (Footfall)", "orion", { ship: "Fictional ships", thrust: 8e8, payload: 2e7, dest: "moon", profile: "coast", dv: 2.5e4, note: "Niven and Pournelle's Orion battleship, thrown together from steel and fission bombs. From the novel: launch from the ground, a bomb a second, and four Space Shuttles with full tanks on its flanks. Assumed here: 20,000 t for shuttles, guns, armour and crew, 25 km/s of \u0394v, and enough thrust to lift off at about 1.3 g. Each bomb comes out near 175 kilotons. Pournelle is quoted elsewhere as putting the ship at millions of tons, so this is a light version. Gravity and drag on the way up are not modelled." }],
+  ["Alexei Leonov, outbound to Jupiter (2010: Odyssey Two)", "zpinch", { ship: "Fictional ships", isp: 1e4, thrust: 3e5, payload: 1e6, dest: "jupiter", stop: false, profile: "coast", dv: 4e4, note: "Clarke's Sakharov drive uses a pulsed thermonuclear reaction to heat and expel propellant, which makes a pulsed Z-pinch its nearest relative here. The ship brakes in Jupiter's atmosphere, so the drive only has to get it moving. No published mass or thrust was found: the 1,000 t payload, 300 kN, 10,000 s and 40 km/s are all assumed. Clarke's ship runs best on hydrogen, while this engine throws lithium." }],
+  ["LGV-215-E2 Seraph, cruise at 17.5% thrust", "ionicf", { ship: "Personal work", fuel: "D-He3", tech: "future", isp: 580000, thrust: 4.503e9, payload: 3.117e8, dest: "saturn", profile: "coast", dv: 1.704e6, adv: { gain: 10500, pulse: 17.5, Trad: 2000, engineK: 13.84, etaD: 0.98, etaN: 0.95 }, radT: "panel", note: "Maxwell Nighswander's patrol cruiser from his own science-fiction setting: TF-1444 ion-beam fusion torch, 25.73 GN at 580,000 s, 415,000 t dry and 560,000 t fuelled. Here it cruises at 17.5% of full thrust, by firing 17.5 pulses a second instead of 100. That makes about 150 GW of heat; its retractable 2000 K panels are sized for 200 GW, enough for about 23% thrust. Payload is everything but the engine: hull, armour, weapons, up to 50,000 t of cargo, and the 24,000 t of cobalt for the combat radiators. The gain of about 10,000 follows from the 8 TW of onboard power that has to feed the ion beams at full thrust. Drivers are 98% efficient and the nozzle 95%, the work of a far-future superintelligent civilization. Pulse rate and nozzle heating (0.003% of its losses) are assumptions. The engine is far beyond the usual mass scaling, so its mass is set by hand to about 100,000 t, the same as in the combat preset." }],
+  ["LGV-215-E2 Seraph, two hours at combat thrust", "ionicf", { ship: "Personal work", fuel: "D-He3", tech: "future", isp: 580000, thrust: 2.573e10, payload: 4.2405e8, dest: "mars", stop: false, profile: "coast", dv: 3.41e5, adv: { gain: 10500, pulse: 100, Trad: 1800, radKg: 0.05, engineK: 5.16, etaD: 0.98, etaN: 0.95 }, radT: "co", note: "The Seraph at its full 25.73 GN, with 98% efficient drivers and a 95% efficient nozzle. It flies with the panels stowed out of enemy fire, on a cobalt Curie-point spray. Droplets leave molten at 1800 K, freeze at 1768 K and are caught by magnets at 1394 K. Read the burn time, not the trip: the \u0394v is set to two hours of thrust from full tanks, and payload includes the fuel left over afterwards. The 24,000 t of cobalt is counted in the payload too, so the radiator mass shown is mostly the collecting magnets. About 13,200 t of it boils off in that time, and another 4,600 t has to stay in the loop, so the supply would last nearly three hours. That assumes 1.5 seconds in flight over 500 m and as long to return. The catching coils then stop 1,500 t a second at about 370 m/s, some 100 GW, which they are assumed to recover as power for the pumps; the losses are not in the heat shown." }],
+].map(([name, drive, o]) => ({ name, drive, ...o }));
+
+// ---------- advanced controls ----------
+const pulseUnit = dr => ["orion", "medusa", "magorion"].includes(dr.fam), hasRad = dr => !pulseUnit(dr) && dr.fam !== "nswr";
+const ADVC = [
+  { id: "burn", label: "Burn-up (share of the fuel that reacts)", m: [1e-4, 1, 1], fmt: v => sig(100 * v) + "%", show: dr => !pulseUnit(dr) && dr.fam !== "ffre" && !FUELS[dr.fuels[0]].label.startsWith("Antiprotons"), def: r => r.E.burn, hint: "Sets the highest Isp. Magnetic fusion 1–10%, inertial 10–40%, Firefly's pinch about 70% (implied by its exhaust speed), salt water 0.1% (Zubrin). Unburned fuel is dead weight in the exhaust." },
+  { id: "yieldE", label: "Energy per kg of pulse unit", m: [1e10, 1e13, 1], fmt: v => sig(v / 1e12) + " TJ/kg", show: pulseUnit, def: r => r.E.yieldE, hint: "Taken as given: about 0.03 TJ/kg reproduces 1960s Orion, about 1 TJ/kg the large thermonuclear designs." },
+  { id: "ex", label: "Share of the energy that pushes the ship", m: [1e-3, 0.9, 1], fmt: v => sig(100 * v) + "%", show: (dr, fu) => dr.ex != null && !dr.pion && dr.fam !== "nswr", def: r => r.E.sh.ex, hint: "Orion's plate catches 1–2%, a Medusa canopy perhaps 10%, MagOrion's field about 40%. Fission fragments: what escapes the dust. Plasma core: what the trapped pions leave behind." },
+  { id: "gain", label: "Gain (reaction energy / driver energy)", m: [2, 1e5, 1], fmt: v => sig(v), show: dr => !!dr.gain, def: r => r.E.gain, hint: "ITER aims for 10. VISTA assumed 1500, Halyard about 870, Daedalus about 66; Firefly's pinch works out near 11. Low gain means recirculating much of the power, and radiating its losses." },
+  { id: "etaD", label: "Driver efficiency", m: [0.02, 0.99, 0], fmt: v => f0(100 * v) + "%", show: dr => !!dr.gain, def: r => r.E.etaD, hint: "Diode lasers 10–20%, ion accelerators 30–40% (95% assumed in the futuristic option), radio waves 50–70%, pulse power 70–85%. The rest is waste heat on board." },
+  { id: "etaN", label: "Nozzle efficiency", m: [0.1, 0.99, 0], fmt: v => f0(100 * v) + "%", show: dr => !pulseUnit(dr), def: r => r.E.etaN, hint: "Plasma energy turned into directed exhaust. Studies assume 34% (VISTA) to 98% (Daedalus). For the pion drive: 36% (Frisbee) or 85% (Keane and Zhang), as momentum." },
+  { id: "pulse", label: "Pulse rate", m: [0.01, 1000, 1], fmt: v => sig(v) + " /s", show: dr => !!dr.col, def: r => r.E.rate, hint: "Fewer, bigger pulses wrap each burst in more propellant, which catches more of its neutrons; they also hit the nozzle harder. VISTA 30, Daedalus 250, liner machines 0.1–10 per second." },
+  { id: "ncap", label: "Neutrons caught by the propellant", m: [1e-3, 0.99, 0], fmt: v => pct(v), show: (dr, fu) => fu.fn != null && dr.ex == null, def: r => Math.max(1e-3, r.E.sh.cap), hint: "Pulsed drives: worked out from the mass around each burst, so it rises with scale and with added propellant. Magnetic plasmas are a million times too thin to stop a neutron at any size: 0%." },
+  { id: "rad", label: "Energy lost as X-rays", m: [0, 0.9, 0], fmt: v => pct(v), show: (dr, fu) => fu.fn != null && dr.ex == null, def: r => r.E.sh.rad, hint: "Hot dilute plasmas glow in X-rays: about 20% for D-He3 (Discovery II), 27% for D-D in Firefly's denser pinch, most of the power for p-B11. Dense pellets reabsorb much of it." },
+  { id: "hit", label: "Radiation that hits the ship", m: [1e-5, 1, 1], fmt: v => sig(100 * v) + "%", show: hasRad, def: r => r.E.hit, hint: "Share of the neutrons, X-rays and gamma rays the ship soaks up and must radiate. Closed reactors 70–100%, open magnetic nozzles 1–5%, VISTA's cone 4%, Frisbee's starship 1.6%, a bare coil on a long tether perhaps 0.01%." },
+  { id: "inert", label: "Capsule or liner per kg of fuel", m: [0.1, 1e4, 1], fmt: v => sig(v) + " kg", show: dr => dr.inert != null, def: r => Math.max(0.1, r.E.inert), hint: "Mass that has to leave with each shot whether you want it or not; caps the Isp." },
+  { id: "nozHeat", label: "Nozzle loss that heats the ship", m: [1e-5, 0.2, 1], fmt: v => sig(100 * v) + "%", show: hasRad, def: r => r.E.nozHeat, hint: "Share of the plasma energy lost in the nozzle that ends up in the coils and structure instead of space. Estimates, not from a study: 1% near-term, 0.003% futuristic (reflective coils, near-lossless superconductors), 0.01% for Valkyrie's bare coil." },
+  { id: "Trad", label: "Radiator temperature (hot end)", m: [400, 4500, 0], fmt: v => f0(v) + " K", show: hasRad, def: r => r.mass.Trad, hint: "Area falls as temperature to the fourth power. Liquid metal 900–1400 K, carbon to about 2000 K, boiling beryllium 2700 K, droplet sprays and diamondoid 2500–4000 K in fiction. Panels stay at this temperature; droplets leave at it and cool in flight." },
+  { id: "radKg", label: "Radiator areal density", m: [0.05, 20, 1], fmt: v => sig(v) + " kg/m²", show: hasRad, def: r => r.mass.radKg, hint: "Heat-pipe panels 3–8 kg/m², carbon composite about 2, diamondoid films 0.2–1, droplet sheets about 0.4. Curie-point collecting magnets are added on top." },
+  { id: "tank", label: "Tank mass per kg of propellant", m: [0.005, 1, 1], fmt: v => sig(v) + " kg", show: () => true, def: r => r.mass.kT / TECH[r.tech].tankK, tk: true, hint: "Near-term value; the futuristic option divides it by ten. Hydrogen 0.1, water 0.04, pellets 0.03, trapped antimatter unknown (0.3 assumed)." },
+  { id: "rMax", label: "Largest mass ratio allowed", m: [1.5, 100, 1], fmt: v => sig(v), show: () => true, def: (r, s) => s.adv.rMax ?? 10, hint: "Start mass over empty mass. 10 is a full launch-vehicle stage. If burning all the way needs more, the ship coasts in the middle." },
+  { id: "pbarGain", label: "Reaction energy per unit of annihilation energy", m: [1, 1e7, 1], fmt: v => sig(v) + " ×", show: dr => !!dr.pbarGain, def: (r, s) => s.adv.pbarGain ?? DRIVES[s.drive].pbarGain, hint: "Sets antiproton use. ICAN-II's quoted 140 ng for Mars implies about 10⁵; AIMStar's value here is assumed." },
+  { id: "engineK", label: "Engine mass multiplier", m: [0.05, 20, 1], fmt: v => "× " + sig(v), show: () => true, def: (r, s) => s.adv.engineK ?? 1, hint: "For your own mass estimate: scales everything except radiators and tanks." },
+];
+const RAD_HINT = {
+  panel: "Solid surfaces, all at one temperature. Heavy per square metre, but nothing is lost to space.",
+  ldr: "Sheets of fine liquid-metal droplets caught by a collector. Several times lighter than heat pipes. Droplets are assumed to cool by a quarter in flight, so the sheet is larger than a panel at the same hot end.",
+  curie: "Ferromagnetic droplets or dust thrown out hot and pulled back by magnets once they cool below the Curie point, where magnetism returns. No solid collector, but the metal has to cool all the way to that point, and its cold end radiates poorly. Nickel 627 K, iron 1043 K, cobalt 1394 K.",
+};
+const radType = s => s.radT ?? DRIVES[s.drive].rad ?? "panel";
+$("radT").innerHTML = Object.entries(RADS).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join("");
+const TECH_HINT = { near: "Today's alloys, superconducting magnets, capacitors and heat-pipe radiators, as the studies assumed.", future: "Structure, magnets, drivers, tanks and radiators at Nanosystems diamondoid strength (~50 GPa at 3.5 t/m³) with room-temperature superconductors, and nozzles that keep nearly all their losses off the ship. Radiation shields, moderators and radiator temperature are unchanged, and so are burn-up and gain, except for ion-beam fusion, where better coupling buys denser fuel." };
+$("advGen").innerHTML = ADVC.map(c => `<div class="ctl" id="${c.id}C"><div class="row"><label for="${c.id}">${esc(c.label)}</label><output id="${c.id}O"></output></div><input type="range" id="${c.id}" min="0" max="1000"><label class="auto"><input type="checkbox" id="${c.id}A" checked> Model default</label><span class="hint">${esc(c.hint)}</span></div>`).join("");
+
+// ---------- state ----------
+function fromDrive(id, keep = {}) {
+  const dr = DRIVES[id], f = dr.def;
+  return { preset: "", tech: "near", sizeBy: "thrust", power: 1e9, stop: true, profile: "torch", dv: 1e5, payload: f.pay, dest: f.dest, radT: null, adv: {}, ...keep, drive: id, fuel: dr.fuels[0], isp: f.isp ?? null, thrust: keep.thrust ?? f.T };
+}
+function fromPreset(p) { const { name, ship, note, drive, ...o } = p, s = fromDrive(drive, o); return { ...s, ...o, isp: "isp" in o ? o.isp : s.isp, adv: { ...(o.adv ?? {}) }, preset: name }; }
+const design = s => ({ drive: s.drive, fuel: s.fuel, tech: s.tech, isp: s.isp, sizeBy: s.sizeBy, thrust: s.thrust, power: s.power, payload: s.payload, dist: DESTS[s.dest].m, stop: s.stop, profile: s.profile, dv: s.dv, rad: s.radT ?? undefined, adv: { ...s.adv } });
+function validState(x) { return !!(x && typeof x === "object" && Object.hasOwn(DRIVES, x.drive) && DRIVES[x.drive].fuels.includes(x.fuel) && Object.hasOwn(DESTS, x.dest) && Object.hasOwn(TECH, x.tech ?? "near") && (x.radT == null || Object.hasOwn(RADS, x.radT)) && [x.thrust, x.power, x.payload].every(v => isF(v) && v > 0) && (x.isp == null || isF(x.isp)) && (x.adv == null || (typeof x.adv === "object" && Object.values(x.adv).every(v => isF(v))))); }
+const adopt = x => ({ ...fromDrive(x.drive), ...x, adv: { ...(x.adv ?? {}) } });
+const ispMap = () => R && !R.error ? [R.E.ispLo, R.E.ispMax, 1] : [1000, 1e6, 1];
+
+function writeControls() {
+  const dr = DRIVES[st.drive], fu = FUELS[st.fuel];
+  $("preset").value = st.preset; $("drive").value = st.drive; $("tech").value = st.tech; $("dest").value = st.dest;
+  $("fuelC").hidden = dr.fuels.length < 2;
+  $("fuel").innerHTML = dr.fuels.map(f => `<option value="${f}">${esc(FUELS[f].label)}</option>`).join(""); $("fuel").value = st.fuel;
+  $("fuelHint").textContent = fu.note ? fu.note[0].toUpperCase() + fu.note.slice(1) + "." : "";
+  $("ispC").hidden = !!dr.pion;
+  $("thr").value = clampT(MAP.thr, st.thrust); $("pow").value = clampT(MAP.pow, st.power); $("pay").value = clampT(MAP.pay, st.payload); $("dv").value = clampT(MAP.dv, st.dv);
+  for (const [n, v] of [["size", st.sizeBy], ["stop", st.stop ? "stop" : "fly"], ["prof", st.profile]]) document.querySelector(`input[name=${n}][value=${v}]`).checked = true;
+  $("thrC").classList.toggle("calc", st.sizeBy !== "thrust"); $("powC").classList.toggle("calc", st.sizeBy !== "power"); $("dvC").hidden = st.profile !== "coast";
+  $("techHint").textContent = TECH_HINT[st.tech];
+  $("radTC").hidden = !hasRad(dr); $("radT").value = radType(st); $("radTHint").textContent = RAD_HINT[RADS[radType(st)].metal ? "curie" : radType(st)];
+  for (const c of ADVC) { $(c.id + "C").hidden = !c.show(dr, fu); $(c.id + "A").checked = st.adv[c.id] == null; if (st.adv[c.id] != null) $(c.id).value = clampT(c.m, st.adv[c.id]); }
+}
+function readControls(e) {
+  const t = e.target, id = t.id;
+  if (!id && !t.name) return;
+  if (id === "drive") { const { tech, payload, dest, stop, profile, dv } = st; st = fromDrive($("drive").value, { tech, payload, dest, stop, profile, dv }); writeControls(); return; }
+  if (id === "fuel") { st.fuel = $("fuel").value; for (const k of ["rad", "ncap", "yieldE", "ex"]) delete st.adv[k]; }
+  if (id === "tech") { st.tech = $("tech").value; for (const k of ["radKg", "etaD", "nozHeat"]) delete st.adv[k]; }
+  if (id === "radT") { st.radT = $("radT").value; delete st.adv.radKg; }
+  if (id === "dest") st.dest = $("dest").value;
+  if (id === "isp") { const v = +$("isp").value; st.isp = v >= 1000 ? null : toV(ispMap(), v); }
+  if (t.name === "stop") st.stop = t.value === "stop";
+  if (t.name === "prof") { if (t.value === "coast" && st.profile !== "coast" && R && !R.error) st.dv = R.mission.dv; st.profile = t.value; }
+  if (t.name === "size") st.sizeBy = t.value;
+  if (id === "thr") { st.sizeBy = "thrust"; st.thrust = toV(MAP.thr, +t.value); }
+  if (id === "pow") { st.sizeBy = "power"; st.power = toV(MAP.pow, +t.value); }
+  if (id === "pay") st.payload = toV(MAP.pay, +t.value);
+  if (id === "dv") st.dv = toV(MAP.dv, +t.value);
+  for (const c of ADVC) {
+    if (id === c.id) { st.adv[c.id] = toV(c.m, +t.value); $(c.id + "A").checked = false; }
+    if (id === c.id + "A") { if (t.checked) delete st.adv[c.id]; else if (R && !R.error) st.adv[c.id] = c.def(R, st); }
+  }
+  st.preset = ""; writeControls();
+}
+function solve() {
+  L = design(st);
+  try { R = M.evaluate(L); R.tech = st.tech; } catch (e) { R = { error: e.message }; }
+  if (!R.error) { if (st.sizeBy !== "power") st.power = R.power; else st.thrust = R.thrust; }
+}
+const evalAt = o => { try { const r = M.evaluate({ ...L, fast: true, ...o }); return r.error ? null : r; } catch (_) { return null; } };
+
+// ---------- drawing ----------
+const svgSize = el => [el.clientWidth || 600, el.clientHeight || 340];
+let NARROW = false;
+const lab = (x, y, t, a = "middle", ex = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="13" text-anchor="${a}" ${ex} style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(t)}</text>`;
+const bold = (x, y, t, a) => lab(x, y, t, a, 'font-weight="700"'), sub = (...a) => NARROW ? "" : lab(...a);
+function plumeColor(isp) {
+  const s = [[2000, [205, 120, 60]], [8000, [120, 140, 255]], [40000, [90, 110, 255]], [3e5, [150, 95, 255]], [3e6, [215, 150, 255]]];
+  if (isp <= s[0][0]) return `rgb(${s[0][1]})`;
+  for (let i = 0; i < 4; i++) if (isp <= s[i + 1][0]) { const t = Math.log(isp / s[i][0]) / Math.log(s[i + 1][0] / s[i][0]); return `rgb(${s[i][1].map((c, k) => Math.round(c + t * (s[i + 1][1][k] - c))).join(",")})`; }
+  return `rgb(${s[4][1]})`;
+}
+const rect = (x, y, w, h, o = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${o}/>`;
+const INK = 'fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"', COIL = 'fill="var(--ink2)" stroke="var(--ink)" stroke-width="1.5" rx="3"', BLUE = 'fill="var(--cold)" fill-opacity=".14" stroke="var(--cold)" stroke-width="2"';
+const burst = (x, y, r) => { let d = ""; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, q = i % 2 ? r * 0.5 : r; d += `${i ? "L" : "M"}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; } return `<path d="${d}Z" fill="var(--src)" fill-opacity=".35" stroke="var(--src)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * 0.28}" fill="var(--src)"/>`; };
+const pair = f => f(-1) + f(1);
+function drawSchem() {
+  const svg = $("schem"), [W, H] = svgSize(svg);
+  if (!R || R.error) { svg.innerHTML = `<foreignObject x="0" y="20" width="${W}" height="${H - 20}"><p xmlns="http://www.w3.org/1999/xhtml" style="color:var(--warn)">${esc(R?.error ?? "")}</p></foreignObject>`; return; }
+  const dr = DRIVES[st.drive], m = R.mission, cy = H * 0.5, col = plumeColor(R.isp), u = W / 100; NARROW = W < 560;
+  let s = `<defs><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity=".9"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>`;
+  const h = Math.min(H * 0.38, 150);
+  const tankName = dr.pion ? "Antimatter + H₂" : dr.fuels[0] === "pbar" ? "H₂ + antiprotons" : R.E.A > 0.5 * R.E.mdot ? dr.prop : dr.fam === "nswr" ? "Salt water" : pulseUnit(dr) ? "Pulse units" : R.E.inertFlow > 0.5 * R.E.mdot ? "Targets, liners" : "Fuel";
+  if (dr.fam === "medusa") {          // canopy ahead (left), charge between, ship trailing
+    const cx = 34 * u, r = Math.min(H * 0.36, 24 * u), sx = 72 * u;
+    s += `<path d="M${cx} ${cy - r}A${r * 0.9} ${r} 0 0 0 ${cx} ${cy + r}" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>`;
+    for (const f of [-1, -0.55, 0.55, 1]) s += `<path d="M${cx - r * 0.9 * Math.sqrt(Math.max(0, 1 - f * f))} ${cy + f * r}L${sx} ${cy}" stroke="var(--ink2)" stroke-width="1.5"/>`;
+    for (const f of [-0.6, 0, 0.6]) s += `<path d="M${cx + 2} ${cy + f * r * 0.35}L${cx - r * 0.55} ${cy + f * r}" stroke="${col}" stroke-width="3" marker-end="url(#ar)"/>`;
+    s += burst(cx + 6 * u, cy, 4 * u) + `<rect x="${sx}" y="${cy - 11}" width="${9 * u}" height="22" rx="4" ${INK}/><rect x="${sx + 9.5 * u}" y="${cy - 16}" width="${9 * u}" height="32" rx="12" ${BLUE}/>`;
+    s += bold(cx - r * 0.3, cy - r - 12, "canopy") + bold(sx + 9 * u, cy - 28, "ship") + sub(cx + 7 * u, cy + r * 0.62, `pulse every ${sig(1 / dr.pulse)} s`) + sub(sx + 9 * u, cy + 36, "payload " + fKg(st.payload)) + lab(6, cy + r + 24, "← direction of flight", "start");
+    svg.innerHTML = s; return;
+  }
+  if (dr.fam === "valkyrie") {        // engine in front (left) towing tanks, crew and a spare engine down a long tether
+    const ex = 20 * u, q = h * 0.5, bx = ex + 6 * u, sh = 35 * u, tk = 58 * u, cr = 78 * u, sp = 93 * u, tw = 9 * u;
+    s += pair(g => `<path d="M${bx} ${cy + g * 7}Q${bx + 9 * u} ${cy + g * q * 0.42} ${W} ${cy + g * q * 1.25}L${W} ${cy + g * q * 0.72}Q${bx + 12 * u} ${cy + g * q * 0.26} ${bx} ${cy + g * 3}Z" fill="url(#pl)"/>`);
+    s += `<line x1="${ex}" x2="${sp}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="1.6"/>`;
+    if (radType(st) === "panel") s += pair(g => `<rect x="${ex - 15 * u}" y="${g < 0 ? cy - q * 0.8 : cy + 4}" width="${12 * u}" height="${q * 0.8 - 4}" fill="var(--hot)" fill-opacity=".16" stroke="var(--hot)" stroke-width="2"/>`) + `<line x1="${ex - 15 * u}" x2="${ex}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="1.6"/>`;
+    else for (let i = 0; i < 26; i++) { const a = ((i * 0.618) % 1), y = cy + (a - 0.5) * 2 * q * 0.92, x = ex - 3 * u - ((i * 0.37) % 1) * 12 * u; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="var(--hot)"/>`; }
+    const ring = (x, f) => `<ellipse cx="${x}" cy="${cy}" rx="${7 * f}" ry="${q * f}" fill="none" stroke="var(--ink)" stroke-width="${4 * f + 1}"/>`;
+    s += ring(ex, 1) + pair(g => `<path d="M${ex} ${cy + g * q}L${sh} ${cy}" stroke="var(--ink2)" stroke-width="1.3"/>`) + burst(bx, cy, h * 0.1);
+    s += pair(g => `<path d="M${bx} ${cy + g * 14}q6 ${g * 9} 0 ${g * 18}t0 ${g * 18}t0 ${g * 18}" fill="none" stroke="var(--hot)" stroke-width="1.8"/>`);
+    s += `<rect x="${sh}" y="${cy - 11}" width="7" height="22" fill="var(--ink2)" stroke="var(--ink)" stroke-width="1.5"/><rect x="${tk}" y="${cy - 13}" width="${tw}" height="26" rx="13" ${BLUE}/><circle cx="${cr}" cy="${cy}" r="10" ${INK}/>` + ring(sp, 0.42);
+    s += bold(ex, cy - q - 14, NARROW ? "engine" : "engine coil, towing") + sub(ex - 9 * u, cy + q + 20, (radType(st) === "panel" ? "radiators, " : "coolant droplets, ") + fW(R.E.heat)) + bold(sh + 3, cy - 24, NARROW ? "" : "tungsten shield") + bold(tk + tw / 2, cy - 26, NARROW ? "fuel" : "matter + antimatter") + sub(tk + tw / 2, cy + 34, fKg(m.prop)) + bold(cr, cy - 26, "crew") + sub(cr, cy + 34, fKg(st.payload)) + sub(sp - 4, cy - h * 0.21 - 12, "spare engine");
+    s += lab(6, H - 14, "← direction of flight", "start") + lab(W - 6, H - 14, NARROW ? "10 km" : "10 km of tether, not to scale; exhaust " + fV(R.isp * G0), "end");
+    svg.innerHTML = s; return;
+  }
+  // payload, tank, radiators
+  const pyR = Math.min(3.6 * u, 24), pyX = 1 * u + pyR;
+  s += `<line x1="${pyX}" x2="${56 * u}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="3"/>${st.payload >= 1e9 ? [0, 1, 2, 3].map(i => `<rect x="${(1.2 + 2.1 * i) * u}" y="${cy - pyR * 2.3}" width="${1.5 * u}" height="${pyR * 4.6}" rx="${0.75 * u}" ${INK}/>`).join("") : `<circle cx="${pyX}" cy="${cy}" r="${pyR}" ${INK}/>`}` + bold(NARROW ? 2 : Math.max(pyX, 26), cy - (NARROW ? h * 0.62 + 26 : (st.payload >= 1e9 ? pyR * 2.3 : pyR) + 10), st.payload >= 1e9 ? "habitat" : "payload", NARROW ? "start" : "middle") + sub(Math.max(pyX, 30), cy + (st.payload >= 1e9 ? pyR * 2.3 : pyR) + 20, fKg(st.payload));
+  const tw = 14 * u, tx = 11 * u, th = Math.max(26, Math.min(h * 0.9, h * 0.9 * Math.cbrt(Math.min(1, m.prop / m.m0 * 1.2))));
+  s += rect(tx, cy - th / 2, tw, th, `rx="${Math.min(th / 2, tw / 2)}" ${BLUE}`) + bold(tx + tw / 2, cy - h / 2 - 12, NARROW ? "tank" : tankName) + sub(tx + tw / 2, cy + h / 2 + 22, fKg(m.prop) + " at the start");
+  const ra = R.mass.Arad;
+  if (ra > 0) {
+    const rx = 28 * u, rw = 17 * u, rh = h * (0.35 + 0.5 * Math.min(1, Math.max(0, Math.log10(ra + 1) / 6)));
+    if (radType(st) !== "panel") {        // spray: generator bar, fading droplets, then a collector bar or magnet coils
+      const cu = !!RADS[radType(st)].metal;
+      s += pair(g => { let o = `<line x1="${rx}" x2="${rx}" y1="${cy + g * 4}" y2="${cy + g * rh}" stroke="var(--hot)" stroke-width="4"/>`;
+        for (let i = 1; i < 12; i++) for (let j = 0; j < 5; j++) o += `<circle cx="${(rx + rw * i / 12).toFixed(1)}" cy="${(cy + g * (9 + (rh - 13) * (j + (i % 2) / 2) / 4.5)).toFixed(1)}" r="1.9" fill="var(--hot)" fill-opacity="${(1 - 0.065 * i).toFixed(2)}"/>`;
+        return o + (cu ? [0.3, 0.62, 0.94].map(k => `<circle cx="${rx + rw}" cy="${cy + g * rh * k}" r="5" fill="none" stroke="var(--cold)" stroke-width="2.4"/>`).join("") : `<line x1="${rx + rw}" x2="${rx + rw}" y1="${cy + g * 4}" y2="${cy + g * rh}" stroke="var(--ink)" stroke-width="4"/>`); });
+    } else s += pair(g => `<path d="M${rx} ${cy + g * 5}V${cy + g * rh * 0.55}L${rx + rw} ${cy + g * rh}V${cy + g * 5}Z" fill="var(--hot)" fill-opacity=".16" stroke="var(--hot)" stroke-width="2"/>` + [1, 2, 3, 4].map(i => `<line x1="${rx + rw * i / 5}" x2="${rx + rw * i / 5}" y1="${cy + g * 5}" y2="${cy + g * rh * (0.55 + 0.09 * i)}" stroke="var(--hot)" stroke-width=".9"/>`).join(""));
+    s += bold(rx + rw / 2, cy - rh - 10, NARROW ? "radiators" : fW(R.E.heat) + " radiated") + sub(rx + rw / 2, cy + rh + 22, fA(ra) + (R.mass.rad.Tout < R.mass.rad.Tin ? ", " : " at ") + fTr());
+  }
+  s += `<path d="M${50 * u} ${cy - 13}l${1.6 * u} -7v40l${-1.6 * u} -7z" fill="var(--ink2)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  if (dr.fam === "icf") s += `<line x1="${56 * u}" x2="${66 * u}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="3"/>`;
+  const g = glyph(dr, 56 * u, cy, 22 * u, h, u);
+  const ex = g.x, er = g.r, ang = dr.pion || dr.fam === "ffre" ? 0.10 : 0.30;
+  s += `<path d="M${ex} ${cy - er}L${W} ${cy - er - (W - ex) * ang}V${cy + er + (W - ex) * ang}L${ex} ${cy + er}Z" fill="url(#pl)"/>` + g.s;
+  s += lab(W - 4, dr.fam === "orion" ? cy + h * 0.5 : dr.fam === "magorion" ? cy - h * 0.5 : cy + 5, fV(R.isp * G0) + (NARROW ? "" : " exhaust"), "end");
+  svg.innerHTML = s;
+}
+function glyph(dr, x, cy, w, h, u) {
+  let s = "", r = h * 0.2, X = x + w; const W2 = 100 * u, top = cy - h / 2, coilRow = (n, x0, x1, off) => Array.from({ length: n }, (_, i) => { const c = x0 + (x1 - x0) * (n > 1 ? i / (n - 1) : 0.5); return pair(g => rect(c - 6, g < 0 ? cy - off - 15 : cy + off, 12, 15, COIL)); }).join("");
+  const rate = dr.pulse && !NARROW ? `${sig(R.E.rate)} pulse${R.E.rate === 1 ? "" : "s"}/s` : "", E = R.E;
+  const name = (t, b) => bold(x + w / 2, top - 22, t) + (b ? sub(x + w / 2, cy + h / 2 + 36, b) : "");
+  if (dr.fam === "ffre") {
+    r = h * 0.16; const g = h * 0.27;
+    s += `<path d="M${x} ${cy - h / 2}H${X - w * 0.12}V${cy - g}H${x + w * 0.14}V${cy + g}H${X - w * 0.12}V${cy + h / 2}H${x}Z" ${INK}/>`;
+    s += `<ellipse cx="${x + w * 0.5}" cy="${cy}" rx="${w * 0.27}" ry="${g * 0.6}" fill="var(--src)" fill-opacity=".22" stroke="var(--src)" stroke-width="2"/>` + Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 34) * 0.9; return `<circle cx="${(x + w * 0.5 + w * 0.27 * q * Math.cos(a)).toFixed(1)}" cy="${(cy + g * 0.6 * q * Math.sin(a)).toFixed(1)}" r="1.7" fill="var(--src)"/>`; }).join("");
+    s += coilRow(1, X - 2, X - 2, h * 0.3); if (dr.ab) s += pair(g2 => `<path d="M${X - w * 0.05} ${cy + g2 * h * 0.5 + g2 * 22}L${X + 6} ${cy + g2 * r}" stroke="var(--cold)" stroke-width="3" marker-end="url(#ar)"/>`) + sub(X + 4, cy + h / 2 + 18, "H₂ in", "start");
+    s += name(NARROW ? "dusty core" : "dusty core in a moderator", fW(E.Pf) + " fission"); X += 6;
+  } else if (dr.fam === "nswr") {
+    const pw = w * 0.4; for (let i = 0; i < 7; i++) { const y = cy - h * 0.36 + h * 0.12 * i; s += rect(x, y - 4, pw, 8, `fill="var(--cold)" fill-opacity=".35" stroke="var(--ink)" stroke-width="1.3"`); }
+    s += `<path d="M${x + pw} ${cy - h * 0.42}H${x + w * 0.62}L${x + w * 0.72} ${cy - h * 0.2}L${X} ${cy - h * 0.46}M${x + pw} ${cy + h * 0.42}H${x + w * 0.62}L${x + w * 0.72} ${cy + h * 0.2}L${X} ${cy + h * 0.46}" fill="none" stroke="var(--ink)" stroke-width="4"/>` + burst(x + w * 0.62, cy, h * 0.17);
+    r = h * 0.4; s += name(NARROW ? "plenum" : "absorber pipes → plenum", fW(E.Pf) + " fission");
+  } else if (dr.fam === "orion") {
+    const px = x + w * 0.62; for (const f of [-0.6, -0.2, 0.2, 0.6]) s += `<path d="M${x} ${cy + f * h * 0.6}h${w * 0.12}l6 -7l8 14l8 -14l8 14l8 -14l6 7H${px}" fill="none" stroke="var(--ink2)" stroke-width="2.5"/>`;
+    s += rect(x - 6, cy - h * 0.42, 9, h * 0.84, 'fill="var(--ink2)"') + `<path d="M${px} ${cy - h * 0.55}Q${px + 14} ${cy} ${px} ${cy + h * 0.55}h12Q${px + 26} ${cy} ${px + 12} ${cy - h * 0.55}Z" fill="var(--ink)"/>` + burst(px + w * 0.5, cy, h * 0.18);
+    r = h * 0.05; X = px + w * 0.72; s += name(NARROW ? "pusher plate" : "pusher plate on shock absorbers", rate);
+  } else if (dr.fam === "magorion") {
+    const q = h * 0.5, rx = x + w * 0.42, bx = Math.min(x + w * 1.28, 93 * u);
+    s += pair(g => `<path d="M${x - 4} ${cy}L${rx} ${cy + g * q}" stroke="var(--ink2)" stroke-width="2"/><circle cx="${rx}" cy="${cy + g * q}" r="8" ${COIL.replace(' rx="3"', "")}/>`) + `<ellipse cx="${rx}" cy="${cy}" rx="${w * 0.09}" ry="${q}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 5"/>`;
+    for (const f of [0.55, 0.85, 1.15]) s += `<path d="M${rx + 6} ${cy - q * 0.94}Q${rx + w * f} ${cy} ${rx + 6} ${cy + q * 0.94}" fill="none" stroke="var(--cold)" stroke-width="1.6"/>`;
+    s += burst(bx, cy, h * 0.13); r = 0; X = W2; s += name(NARROW ? "2 km ring" : "2 km superconducting ring", rate) + (NARROW ? "" : sub(bx, cy + h * 0.13 + 24, "pulse, 2 km back"));
+  } else if (dr.fam === "torus") {
+    s += pair(g => { const y = cy + g * h * 0.3; return `<ellipse cx="${x + w * 0.42}" cy="${y}" rx="${w * 0.36}" ry="${h * 0.24}" ${INK}/><ellipse cx="${x + w * 0.42}" cy="${y}" rx="${w * 0.25}" ry="${h * 0.15}" fill="var(--src)" fill-opacity=".3" stroke="var(--src)" stroke-width="2"/>`; });
+    s += rect(x + w * 0.04, cy - 5, w * 0.76, 10, 'fill="var(--ink2)"') + pair(g => `<path d="M${x + w * 0.67} ${cy + g * h * 0.3}Q${x + w * 0.9} ${cy + g * h * 0.24} ${X + 8} ${cy + g * r * 0.6}" fill="none" stroke="var(--src)" stroke-width="4"/>`) + coilRow(2, x + w * 0.9, X + 8, r * 1.1); X += 12;
+    s += name(NARROW ? "torus" : "spherical torus", fW(E.Pf) + " fusion");
+  } else if (dr.fam === "mirror") {
+    const a = h * 0.13; r = a * 1.1; s += `<path d="M${x} ${cy - a * 0.4}Q${x + w * 0.12} ${cy - a * 1.5} ${x + w * 0.25} ${cy - a}H${x + w * 0.8}Q${x + w * 0.9} ${cy - a * 0.5} ${X} ${cy - r}V${cy + r}Q${x + w * 0.9} ${cy + a * 0.5} ${x + w * 0.8} ${cy + a}H${x + w * 0.25}Q${x + w * 0.12} ${cy + a * 1.5} ${x} ${cy + a * 0.4}Z" fill="var(--src)" fill-opacity=".28" stroke="var(--src)" stroke-width="2"/>` + coilRow(6, x + w * 0.2, x + w * 0.75, h * 0.24) + pair(g => rect(x - 4, g < 0 ? cy - h * 0.42 : cy + h * 0.14, 18, h * 0.28, COIL) + rect(x + w * 0.86, g < 0 ? cy - h * 0.36 : cy + h * 0.14, 14, h * 0.22, COIL));
+    s += name(NARROW ? "mirror cell" : "plug, central cell, leaky end", fW(E.Pf) + " fusion");
+  } else if (dr.fam === "frc") {
+    r = h * 0.13; s += rect(x, cy - h * 0.3, w * 0.8, h * 0.6, `rx="8" ${INK}`) + `<path d="M${x + w * 0.05} ${cy - h * 0.24}H${x + w * 0.62}Q${x + w * 0.8} ${cy - r} ${X} ${cy - r}V${cy + r}Q${x + w * 0.8} ${cy + r} ${x + w * 0.62} ${cy + h * 0.24}H${x + w * 0.05}Z" fill="var(--cold)" fill-opacity=".22"/>`;
+    s += `<ellipse cx="${x + w * 0.38}" cy="${cy}" rx="${w * 0.26}" ry="${h * 0.15}" fill="var(--src)" fill-opacity=".35" stroke="var(--src)" stroke-width="2"/><path d="M${x + w * 0.2} ${cy}H${x + w * 0.56}" stroke="var(--src)" stroke-width="2"/>` + coilRow(5, x + w * 0.08, x + w * 0.68, h * 0.34) + coilRow(1, X - 6, X - 6, h * 0.17);
+    s += name("field-reversed plasma", fW(E.Pf) + " fusion");
+  } else if (dr.fam === "zflow") {
+    r = h * 0.12; s += pair(g => `<path d="M${x} ${cy + g * h * 0.34}H${x + w * 0.45}L${x + w * 0.6} ${cy + g * h * 0.24}H${x + w * 0.92}" fill="none" stroke="var(--ink)" stroke-width="5"/>`) + `<path d="M${x} ${cy - h * 0.1}H${x + w * 0.38}L${x + w * 0.5} ${cy}L${x + w * 0.38} ${cy + h * 0.1}H${x}Z" ${INK}/>` + rect(x + w * 0.5, cy - 6, w * 0.55, 12, 'fill="var(--src)" rx="6"');
+    for (let i = 0; i < 4; i++) s += `<path d="M${x + w * (0.55 + 0.11 * i)} ${cy - 15}h${w * 0.07}M${x + w * (0.55 + 0.11 * i)} ${cy + 15}h${w * 0.07}" stroke="var(--src)" stroke-width="2" marker-end="url(#ar)"/>`;
+    s += name(NARROW ? "Z-pinch" : "flowing Z-pinch column", fW(E.Pf) + " fusion"); X += 4;
+  } else if (dr.fam === "icf") {
+    const fx = x + w * 0.62, q = h * 0.42; s += `<path d="M${fx + w * 0.05} ${cy - q}A${q} ${q} 0 0 0 ${fx + w * 0.05} ${cy + q}" fill="none" stroke="var(--ink)" stroke-width="4"/>` + coilRow(1, fx + w * 0.1, fx + w * 0.1, q * 0.98);
+    for (const f of [-0.75, -0.35, 0.35, 0.75]) s += `<path d="M${fx - q * 0.92 * Math.sqrt(1 - f * f)} ${cy + f * q}L${fx} ${cy}" stroke="${dr.group === "Antimatter" || st.drive === "ionicf" ? "var(--cold)" : "var(--warn)"}" stroke-width="2"/>`;
+    s += burst(fx, cy, h * 0.13); r = h * 0.3; X = fx + w * 0.16; s += name(NARROW ? "pellet chamber" : (st.drive === "vista" ? "laser beams, ring coil" : st.drive === "ionicf" ? "ion beams, field coils" : st.drive === "acmf" ? "ion beams, silicon carbide shell" : "electron beams, field coils"), rate);
+  } else if (dr.fam === "pinch") {
+    s += pair(g => `<path d="M${x} ${cy + g * h * 0.1}Q${x + w * 0.35} ${cy + g * h * 0.42} ${X} ${cy + g * h * 0.5}" fill="none" stroke="var(--ink)" stroke-width="3"/>`) + rect(x - 8, cy - h * 0.12, w * 0.2, h * 0.24, `rx="4" ${INK}`) + rect(x + w * 0.12, cy - 5, w * 0.32, 10, 'fill="var(--cold)" fill-opacity=".5"') + burst(x + w * 0.5, cy, h * 0.14);
+    for (const [f, o] of [[0.25, 0.3], [0.5, 0.44], [0.75, 0.5], [0.96, 0.54]]) s += pair(g => `<circle cx="${x + w * f}" cy="${cy + g * h * o}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`);
+    r = h * 0.4; s += name(NARROW ? "pinch" : "pinch in a magnetic nozzle", rate);
+  } else if (dr.fam === "mif") {
+    s += rect(x, cy - h * 0.34, w * 0.6, h * 0.68, `rx="6" ${INK}`) + coilRow(4, x + w * 0.1, x + w * 0.5, h * 0.36);
+    for (const f of [0.18, 0.3, 0.42]) s += pair(g => rect(x + w * f - 5, cy + g * h * 0.18 - 6, 10, 12, 'fill="var(--cold)"') + `<path d="M${x + w * f} ${cy + g * h * 0.31}V${cy + g * h * 0.24}" stroke="var(--cold)" stroke-width="2" marker-end="url(#ar)"/>`);
+    s += `<ellipse cx="${x + w * 0.3}" cy="${cy}" rx="${w * 0.17}" ry="${h * 0.08}" fill="var(--src)" fill-opacity=".5" stroke="var(--src)" stroke-width="2"/>` + pair(g => `<path d="M${x + w * 0.6} ${cy + g * h * 0.14}Q${x + w * 0.75} ${cy + g * h * 0.38} ${X} ${cy + g * h * 0.42}" fill="none" stroke="var(--ink)" stroke-width="4"/>`);
+    r = h * 0.38; s += name(NARROW ? "liner" : "lithium liners collapse on D-T", rate ? "one shot every " + sig(1 / R.E.rate) + " s" : "");
+  } else {
+    r = h * (dr.pion ? 0.12 : 0.2); s += rect(x - 4, cy - h * 0.13, w * 0.24, h * 0.26, `rx="8" ${INK}`) + lab(x + w * 0.11, cy + 5, "p̄") + `<path d="M${x + w * 0.24} ${cy}H${x + w * 0.42}" stroke="var(--src)" stroke-width="2.5" stroke-dasharray="3 4" marker-end="url(#ar)"/>`;
+    s += (dr.pion ? "" : `<ellipse cx="${x + w * 0.58}" cy="${cy}" rx="${w * 0.22}" ry="${h * 0.24}" fill="var(--cold)" fill-opacity=".2" stroke="var(--cold)" stroke-width="1.5"/>`) + burst(x + w * 0.52, cy, h * 0.1) + coilRow(3, x + w * 0.5, X - 4, h * 0.36);
+    if (st.drive !== "aim") s += pair(g => `<path d="M${x + w * 0.52} ${cy + g * 12}q6 ${g * 8} 0 ${g * 16}t0 ${g * 16}t0 ${g * 16}" fill="none" stroke="var(--hot)" stroke-width="2"/>`) + sub(x + w * 0.4, cy - h * 0.3, "γ");
+    if (dr.pion) for (const f of [-0.5, 0.5]) s += `<path d="M${x + w * 0.55} ${cy + f * 6}Q${x + w * 0.75} ${cy + f * h * 0.45} ${X + 6} ${cy + f * r * 1.4}" fill="none" stroke="var(--beam)" stroke-width="2" marker-end="url(#ar)"/>`;
+    s += name(NARROW ? "annihilation" : dr.pion ? "annihilation, pion nozzle" : st.drive === "aim" ? "droplets in an antiproton trap" : "annihilation in trapped plasma", fW(E.Pf) + (st.drive === "aim" ? " fusion" : " annihilation"));
+  }
+  return { s, x: X, r };
+}
+
+// ---------- charts ----------
+const barRow = (n, w, v, c, extra = "", cls = "", left = 0) => `<div class="wfr ${cls}"><b>${n}</b><div class="wft"><div style="left:${left}%;width:${Math.max(0.4, w)}%;background:${c}"></div></div><span class="v">${v}${extra}</span></div>`;
+function drawEnergy() {
+  if (R.error) { $("wf").innerHTML = ""; $("wfCap").textContent = ""; return; }
+  const E = R.E, dr = DRIVES[st.drive], P = E.Pf, open = pulseUnit(dr), kind = dr.fuels[0] === "pbar" ? "annihilation" : FUELS[st.fuel].kind === "fusion" ? "fusion" : "reaction";
+  $("wfCap").textContent = `Of ${fW(P)} of ${kind} power` + (dr.ext ? `, plus ${fW(E.Pdel)} from solar arrays` : "");
+  const g = dr.fuels[0] === "pbar" ? "Gamma rays" : dr.group === "Fission" || st.drive === "acmf" || st.drive === "aim" ? (open ? "Blast and radiation" : "Heat, neutrons, gamma rays") : "X-rays";
+  const other = st.drive === "amplasma" ? "Gamma rays, escaping pions" : g;
+  const rows = [["Neutrons that miss the ship", E.Pn - E.heatN, "var(--ink2)"], [other + " that miss the ship", E.Pr - E.heatR, "var(--ink2)"], ["Neutrons absorbed by the ship", E.heatN, "var(--hot)"], [other + " absorbed by the ship", E.heatR, "var(--hot)"],
+    ["Driver and power-tap losses", E.heatD + E.heatTap, "var(--hot)"], dr.pion ? ["Rest mass of the pions", PION.M * P, "var(--ink2)"] : null, [dr.fam === "nswr" ? "Nozzle losses" : "Plasma lost in the nozzle", E.nozzleLoss, "var(--ink2)"], ["Jet", E.jet, "var(--beam)"]].filter(x => x && x[1] > 1e-7 * P);
+  let acc = 0; const tot = rows.reduce((a, x) => a + x[1], 0);
+  $("wf").innerHTML = rows.map(([n, v, c]) => { const l = 100 * acc / tot; acc += v; return barRow(esc(n), 100 * v / tot, pct(v / tot), c, "", "", Math.min(99.6, l)); }).join("");
+}
+const nice = v => v >= 1e12 ? v / 1e12 + "T" : v >= 1e9 ? v / 1e9 + "G" : v >= 1e6 ? v / 1e6 + "M" : v >= 1e3 ? v / 1e3 + "k" : v >= 1 ? String(v) : v >= 1e-3 ? +(v * 1e3).toPrecision(3) + "m" : +(v * 1e6).toPrecision(3) + "µ";
+function logChart(svg, series, o) {
+  const [W, H] = svgSize(svg), m = { l: 58, r: 14, t: 16, b: 44 }, lx = o.x.map(Math.log10), ly = o.y.map(Math.log10);
+  const X = v => m.l + (Math.log10(v) - lx[0]) / (lx[1] - lx[0]) * (W - m.l - m.r), Y = v => H - m.b - (Math.log10(v) - ly[0]) / (ly[1] - ly[0]) * (H - m.t - m.b);
+  let s = `<defs><clipPath id="${svg.id}k"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>`;
+  const dec = (a, b, max) => { const lo = Math.ceil(a - 1e-9), hi = Math.floor(b + 1e-9), stp = Math.max(1, Math.ceil((hi - lo + 1) / max)), r = []; for (let i = lo; i <= hi; i += stp) r.push(10 ** i); return r; };
+  let xt = o.xt ?? dec(lx[0], lx[1], 7).map(v => [v, nice(v)]); if (xt.length < 2) xt = [1, 2, 5].flatMap(a => dec(lx[0] - 1, lx[1], 9).map(d => a * d)).filter(v => v >= o.x[0] && v <= o.x[1]).sort((a, b) => a - b).map(v => [v, nice(v)]);
+  const yt = o.yt ?? dec(ly[0], ly[1], 6).map(v => [v, nice(v)]);
+  for (const [v, t] of yt) if (v >= o.y[0] * 0.999 && v <= o.y[1] * 1.001) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 7}" y="${Y(v) + 4}" font-size="13" text-anchor="end">${t}</text>`;
+  let last = -99; for (const [v, t] of xt) if (v >= o.x[0] * 0.999 && v <= o.x[1] * 1.001) { const px = X(v); s += `<line x1="${px}" x2="${px}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rule)"/>`; const half = t.length * 3.6; const over = px + half > W - 2, x0 = over ? W - 2 - 2 * half : px - half; if (x0 > last + 6) { s += `<text x="${over ? W - 2 : px}" y="${H - m.b + 18}" font-size="13" text-anchor="${over ? "end" : "middle"}">${t}</text>`; last = x0 + 2 * half; } }
+  s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 5}" font-size="13" text-anchor="middle" style="fill:var(--ink2)">${o.xl}</text><text x="${m.l + 4}" y="${m.t - 4}" font-size="13" style="fill:var(--ink2)">${o.yl}</text><g clip-path="url(#${svg.id}k)">`;
+  for (const q of series) { let d = "", pen = false; for (const [a, b] of q.pts) { if (!(isF(b) && b > 0)) { pen = false; continue; } d += `${pen ? "L" : "M"}${X(a).toFixed(1)} ${Y(b).toFixed(1)}`; pen = true; } s += `<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w}" ${q.dash ? 'stroke-dasharray="5 4"' : ""}/>`; }
+  s += "</g>"; const [a, b] = o.mark; if (a >= o.x[0] * 0.99 && a <= o.x[1] * 1.01 && b > 0) s += `<circle cx="${X(a)}" cy="${Y(b)}" r="5.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  svg.innerHTML = s;
+}
+const legend = (el, a) => { el.innerHTML = a.map(x => x.dot ? `<span><i class="dot"></i>${esc(x.t)}</span>` : `<span><i style="border-top-width:${x.w}px;border-top-color:${x.c};border-top-style:${x.dash ? "dashed" : "solid"}"></i>${esc(x.t)}</span>`).join(""); };
+function drawTI() {
+  if (R.error) { $("tiC").innerHTML = ""; return; }
+  const dr = DRIVES[st.drive], E = R.E, hi = E.ispMax, lo = dr.pion ? hi / 1000 : E.ispLo, P = E.Pf, xs = Array.from({ length: 50 }, (_, i) => lo * (hi / lo) ** (i / 49));
+  const pts = dr.pion ? [] : xs.map((v, i) => [v, M.engine({ ...L, isp: i === 49 ? null : v }, P).T]), top = v => 2 * P / (v * G0), ideal = xs.map(v => [v, top(v)]);
+  const ys = [...pts.map(p => p[1]), ...ideal.map(p => p[1]), R.thrust].filter(v => v > 0);
+  logChart($("tiC"), [{ c: "var(--ink2)", w: 1.6, dash: true, pts: ideal }, { c: "var(--ink)", w: 3, pts }], { x: [lo, hi * (dr.pion ? 1.6 : 1.12)], y: [10 ** Math.floor(Math.log10(Math.min(...ys))), 10 ** Math.ceil(Math.log10(Math.max(...ys)))], xl: "Specific impulse, s", yl: "Thrust, N", mark: [R.isp, R.thrust] });
+  $("tiCap").textContent = dr.pion ? "The pion drive carries no extra propellant, so it has one Isp." : `At ${fW(P)}. Adding propellant slides left along the line: more thrust, less Isp. It ends at ${fIsp(hi)}, where only fuel${E.inertFlow ? " and its capsule leave" : " leaves"}.`;
+  legend($("tiLeg"), [...(dr.pion ? [] : [{ t: "This drive", c: "var(--ink)", w: 3 }]), { t: "Every joule in the jet", c: "var(--ink2)", w: 1.6, dash: true }, { t: "This design", dot: true }]);
+}
+function drawTD() {
+  if (R.error) { $("tdC").innerHTML = ""; return; }
+  const lo = 0.002 * AU, hi = 4e5 * AU, xs = Array.from({ length: 46 }, (_, i) => lo * (hi / lo) ** (i / 45));
+  const me = xs.map(D => [D, evalAt({ dist: D })?.mission.tE ?? NaN]), one = xs.map(D => { const d = st.stop ? D / 2 : D; return [D, (st.stop ? 2 : 1) * Math.sqrt((d / C) ** 2 + 2 * d / G0)]; }), light = xs.map(D => [D, D / C]);
+  const xt = [["moon", "Moon"], ["mars", "Mars"], ["jupiter", "Jupiter"], ["neptune", "Neptune"], ["solarfocus", "550 AU"], ["oort", "Oort"], ["proxima", "Proxima"]].map(([k, t]) => [DESTS[k].m, t]);
+  const yt = [[60, "1 min"], [3600, "1 h"], [DAY, "1 day"], [30 * DAY, "1 mo"], [YEAR, "1 yr"], [100 * YEAR, "100 yr"], [1e4 * YEAR, "10⁴ yr"]];
+  const mx = Math.max(100 * YEAR, ...me.map(p => isF(p[1]) ? p[1] : 0)) * 1.5;
+  logChart($("tdC"), [{ c: "var(--hot)", w: 1.6, dash: true, pts: light }, { c: "var(--ink2)", w: 2, pts: one }, { c: "var(--ink)", w: 3, pts: me }], { x: [lo, hi], y: [600, mx], xt, yt, xl: "Distance", yl: "Trip time, Earth clock", mark: [R.mission.D, R.mission.tE] });
+  $("tdCap").textContent = `This engine and payload, tanks filled for each distance; ${st.stop ? "stopping at the far end" : "flying past"}.`;
+  legend($("tdLeg"), [{ t: "This ship", c: "var(--ink)", w: 3 }, { t: "1 g all the way", c: "var(--ink2)", w: 2 }, { t: "Light", c: "var(--hot)", w: 1.6, dash: true }, { t: "This design", dot: true }]);
+}
+function drawScale() {
+  if (R.error) { $("scC").innerHTML = ""; $("scCap").textContent = ""; $("scLeg").innerHTML = ""; return; }
+  const dr = DRIVES[st.drive], P = R.power, ref = dr.mass.by === "P" ? dr.mass.ref : M.forThrust({ ...L, adv: {} , isp: dr.def.isp ?? null }, dr.def.T).Pf;
+  const lo = 10 ** Math.floor(Math.log10(Math.min(P, ref) / 300)), hi = 10 ** Math.ceil(Math.log10(Math.max(P, ref) * 3000)), xs = Array.from({ length: 60 }, (_, i) => lo * (hi / lo) ** (i / 59));
+  const E = xs.map(p => M.engine({ ...L, adv: st.adv }, p)), jet = E.map((e, i) => [xs[i], e.error ? NaN : 100 * e.jet / e.Pf]), cap = E.map((e, i) => [xs[i], e.error || !dr.col || e.sh.cap == null ? NaN : 100 * e.sh.cap]);
+  linLog($("scC"), [...(cap.some(q => isF(q[1])) ? [{ c: "var(--cold)", w: 1.8, dash: true, pts: cap }] : []), { c: "var(--beam)", w: 3, pts: jet }], [lo, hi], [P, 100 * R.E.jet / P]);
+  const why = st.drive === "mmo" ? "Bigger bursts sit in a thicker liner, which keeps more of their neutrons and gamma rays in the exhaust."
+    : dr.col ? (FUELS[st.fuel].fn < 0.1 ? "Bigger pulses are wrapped in more mass and catch more neutrons, but this fuel makes few, so there is little to gain." : "Bigger pulses are wrapped in more propellant, which catches more of the neutrons. The gain flattens once the propellant is thick enough to stop them.")
+    : dr.group === "Fusion, steady" ? "Flat: a magnetically confined plasma is far too thin to stop neutrons or X-rays at any size, so scale does not help here."
+    : dr.fam === "nswr" ? "Flat: the water already takes up all the fission energy (assumed)." : dr.pion ? "Flat: gamma rays from annihilation leave whatever the size." : "Held flat: this drive's study gives one point and no basis for a trend with size.";
+  $("scCap").textContent = `At this Isp${dr.col ? ` and ${sig(R.E.rate)} pulses a second` : ""}. ${why}`;
+  legend($("scLeg"), [{ t: "Energy in the jet", c: "var(--beam)", w: 3 }, ...(cap.some(q => isF(q[1])) ? [{ t: "Neutron energy caught", c: "var(--cold)", w: 1.8, dash: true }] : []), { t: "This design", dot: true }]);
+}
+function linLog(svg, series, x, mark) {
+  const [W, H] = svgSize(svg), m = { l: 58, r: 14, t: 16, b: 44 }, a = Math.log10(x[0]), b = Math.log10(x[1]), X = v => m.l + (Math.log10(v) - a) / (b - a) * (W - m.l - m.r), Y = v => H - m.b - v / 100 * (H - m.t - m.b); let s = "";
+  for (const v of [0, 25, 50, 75, 100]) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 7}" y="${Y(v) + 4}" font-size="13" text-anchor="end">${v}%</text>`;
+  const stp = Math.max(1, Math.ceil((b - a) / ((W - 70) / 62))); for (let i = a; i <= b; i += stp) s += `<line x1="${X(10 ** i)}" x2="${X(10 ** i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rule)"/><text x="${X(10 ** i)}" y="${H - m.b + 18}" font-size="13" text-anchor="${i === b ? "end" : "middle"}">${unit(10 ** i, "W", SI).replace(/\.0+ /, " ")}</text>`;
+  s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 5}" font-size="13" text-anchor="middle" style="fill:var(--ink2)">Reaction power</text>`;
+  for (const q of series) { let d = "", pen = false; for (const [u, v] of q.pts) { if (!isF(v)) { pen = false; continue; } d += `${pen ? "L" : "M"}${X(u).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; } s += `<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w}" ${q.dash ? 'stroke-dasharray="5 4"' : ""}/>`; }
+  svg.innerHTML = s + `<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="5.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+}
+let cmpT = 0, cmpKey = "";
+function drawCompareSoon() {
+  if (R.error) { $("cmp").innerHTML = ""; $("cmpCap").textContent = ""; cmpKey = ""; return; }
+  const key = [st.payload, st.dest, st.stop, st.tech, R.mission.m0.toPrecision(4), st.fuel, st.drive].join(); if (key === cmpKey) return; cmpKey = key;
+  clearTimeout(cmpT); cmpT = setTimeout(() => {
+    const m0 = R.mission.m0, rows = Object.keys(DRIVES).map(id => ({ id, b: M.quickest(L, id, m0) })).sort((a, b) => (a.b?.tE ?? Infinity) - (b.b?.tE ?? Infinity)), ok = rows.filter(r => r.b);
+    $("cmpCap").textContent = `Quickest trip to ${DESTS[st.dest].label} for ${fKg(st.payload)} of payload with the same ${fKg(m0)} start mass; ${TECH[st.tech].label.toLowerCase()} technology. Each drive at its best Isp and thrust. Log scale; shorter is faster.`;
+    if (!ok.length) { $("cmp").innerHTML = '<p class="cap">No drive fits in this start mass.</p>'; return; }
+    const lo = ok[0].b.tE / 1.6, hi = ok.at(-1).b.tE;
+    $("cmp").innerHTML = rows.map(r => { const sel = r.id === st.drive; return r.b ? barRow(esc(DRIVES[r.id].short), 100 * Math.log(r.b.tE / lo) / Math.log(hi / lo), fT(r.b.tE), sel ? "var(--ink)" : "var(--ink2)", "", sel ? "sel" : "") : `<div class="wfr na${sel ? " sel" : ""}"><b>${esc(DRIVES[r.id].short)}</b><div class="wft"></div><span class="v">too heavy</span></div>`; }).join("") + `<p class="cap">The assumptions behind these drives are not equally believable: 90% salt water, Daedalus, Medusa and Valkyrie are optimistic by construction. Thrust runs from a thousandth to a hundred times each study's size, or to one g at this start mass if that is more.</p>`;
+  }, 140);
+}
+function drawMass() {
+  if (R.error) { $("ms").innerHTML = ""; $("msCap").textContent = ""; return; }
+  const m = R.mission, rows = [["Propellant and fuel", m.prop, "var(--cold)"], ["Tanks", m.tank, "var(--cold)"], ["Payload", st.payload, "var(--ink)"], ...Object.entries(R.mass.parts).filter(p => p[1] > 0).map(([k, v]) => [k, v, k === "Radiators" ? "var(--hot)" : "var(--src)"])].sort((a, b) => b[1] - a[1]), mx = rows[0][1];
+  $("msCap").textContent = `${fKg(m.m0)} at the start of the burn, ${fKg(m.m1)} at the end: mass ratio ${sig(m.r)}.`;
+  $("ms").innerHTML = rows.map(([n, v, c]) => barRow(esc(n), 100 * v / mx, fKg(v), c)).join("");
+}
+
+// ---------- tables and readouts ----------
+const rowsHTML = a => a.filter(Boolean).map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join("");
+const cern = kg => kg / 1e-12;      // years at ~1 ng per year
+function drawTables() {
+  if (R.error) { $("pm").innerHTML = $("geo").innerHTML = ""; return; }
+  const E = R.E, m = R.mission, dr = DRIVES[st.drive], fu = FUELS[st.fuel], pu = pulseUnit(dr), days = m.burnS / DAY;
+  $("pm").innerHTML = rowsHTML([
+    ["Reaction power", fW(E.Pf)], ["Jet power / share of the reaction", fW(E.jet) + " / " + pct(E.jet / E.Pf)],
+    dr.pulse && hasRad(dr) ? [`Reaction energy per pulse, at ${sig(E.rate)} per second`, unit(E.Pf / E.rate, "J", SI)] : null,
+    dr.col ? ["Mass around each burst / column to its edge", fKg(E.mPulse) + " / " + sig(E.sh.column) + " g/cm²"] : null,
+    E.sh.cap != null && dr.col ? ["Neutron energy caught by that mass", pct(E.sh.cap)] : null,
+    E.Pn ? ["Neutron power / rate", fW(E.Pn) + " / " + R.haz.nRate.toExponential(1).replace(/e\+(\d+)/, (_, d) => " × 10" + [...d].map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")) + " /s"] : null,
+    E.Pr && hasRad(dr) ? ["Uncharged losses other than neutrons", fW(E.Pr)] : null,
+    dr.gain ? ["Driver: delivered / drawn", fW(E.Pdel) + " / " + fW(E.Pel)] : null,
+    dr.fam === "icf" && dr.group.startsWith("Fusion") ? ["Beam energy per gram of fuel", unit(E.Pdel / (E.fuel * 1000), "J", SI)] : null,
+    dr.gain && !dr.ext ? ["Plasma power tapped to run it", pct(E.Ptap / E.Pplasma)] : null,
+    ["Heat to reject", hasRad(dr) ? fW(E.heat) + " (" + sig(100 * E.heat / E.Pf) + "% of the reaction)" : "carried off by the exhaust (assumed)"],
+    E.heat ? ["…from radiation / driver and power tap / nozzle", [E.heatN + E.heatR, E.heatD + E.heatTap, E.heatNoz].map(v => pct(v / E.heat)).join(" / ")] : null,
+    E.heat ? ["Radiators", RADS[radType(st)].label + ", " + fA(R.mass.Arad) + ", " + fTr() + ", " + fKg(R.mass.parts.Radiators)] : null,
+    E.heat && R.mass.rad.Tout < R.mass.rad.Tin ? ["Same as a panel at", f0(R.mass.rad.Tm) + " K"] : null,
+    R.haz.wall && hasRad(dr) ? ["Distance where radiation falls to 1 MW/m²", fM(Math.sqrt(R.haz.wall / (4 * Math.PI * 1e6)))] : null,
+    ["Component technology", TECH[st.tech].label], ["<b>Engine mass</b>", "<b>" + fKg(R.mass.engine) + "</b>"],
+    ["Engine thrust-to-weight", sig(R.tw)], ["Specific power (jet)", sig(R.sp / 1000) + " kW/kg"],
+  ]);
+  $("geo").innerHTML = rowsHTML([
+    ["Exhaust speed", fV(R.isp * G0) + (dr.pion ? " per kg of ship mass consumed" : "")], ["Highest Isp (no added propellant)", fIsp(E.ispMax)], ["Mass flow", fKg(E.mdot) + "/s"],
+    pu ? null : [`Added ${esc((dr.prop ?? "propellant").toLowerCase())} per kg of fuel`, E.A > 0 ? sig(E.A / E.fuel) + " kg" : "none"],
+    ["Fuel for the trip" + (E.burn < 1 ? " (" + sig(100 * E.burn) + "% of it reacts)" : ""), fKg(m.fuelUsed)],
+    fu.he3 ? ["…of which helium-3", fKg(m.fuelUsed * fu.he3)] : null,
+    m.pbar ? ["Antiprotons for the trip", fKg(m.pbar)] : null, m.pbar ? ["…in years of CERN's maximum output (~1 ng/year)", sig(cern(m.pbar))] : null,
+    ["Destination", esc(DESTS[st.dest].label) + ", " + fM(m.D)], ["Trip time, Earth clock", fT(m.tE)], m.gam > 1.001 ? ["Trip time, ship clock", fT(m.tS)] : null,
+    ["Time under thrust", fT(m.burnS)], ["Distance coasted", m.coastX > 0 && m.coasting ? fM(m.coastX) + " (" + pct(m.coastX / m.D) + ")" : "none"],
+    ["Top speed", fV(m.vPeak) + (m.gam > 1.01 ? ", time slowed × " + sig(m.gam) : "")], ["Δv used", fV(m.dv)], ["Acceleration, start / end of burn", fG(m.a0) + " / " + fG(m.a1)],
+    ["Start mass / mass ratio", fKg(m.m0) + " / " + sig(m.r)], ["<b>Payload share of start mass</b>", "<b>" + pct(m.frac) + "</b>"],
+    R.haz.rDose > 1 ? ["Neutron dose falls to 1 mSv/h at (no shield)", fM(R.haz.rDose)] : null,
+    ["Exhaust falls to 1 kW/m² at (10° half-angle plume)", fM(R.haz.rJet)],
+  ]);
+}
+function readouts() {
+  $("warns").innerHTML = R.error ? `<li>${esc(R.error)}</li>` : R.warn.map(w => `<li>${esc(w)}</li>`).join("");
+  const p = PRESETS.find(q => q.name === st.preset), dr = DRIVES[st.drive];
+  $("srcNote").innerHTML = (p?.note ? `<b>${esc(p.name)}.</b> ${esc(p.note)} ` : "") + `<b>${esc(dr.label)}.</b> ${esc(dr.note)}`;
+  if (R.error) { for (const i of ["ispV", "fV", "pwr", "trip"]) $(i).textContent = "–"; for (const i of ["veV", "mdot", "pwr2", "trip2", "vs"]) $(i).textContent = ""; return; }
+  const m = R.mission, k = FUELS[st.fuel].kind;
+  $("ispV").innerHTML = R.isp >= 999500 ? sig(R.isp / 1e6) + "<small>million s</small>" : sig(R.isp) + "<small>s</small>"; $("veV").textContent = "exhaust " + fV(R.isp * G0);
+  $("fV").textContent = fN(R.thrust); $("mdot").textContent = fKg(R.E.mdot) + "/s";
+  $("pL").textContent = dr.fuels[0] === "pbar" ? "Annihilation power" : pulseUnit(dr) ? "Pulse power" : k === "fission" || st.drive === "acmf" ? "Fission power" : "Fusion power"; $("pwr").textContent = fW(R.power); $("pwr2").textContent = "engine " + fKg(R.mass.engine);
+  $("tL").textContent = "Trip to " + DESTS[st.dest].label.split(",")[0]; $("trip").textContent = fT(m.tE); $("trip2").textContent = m.gam > 1.02 ? "ship clock " + fT(m.tS) : m.coasting ? "burning for " + fT(m.burnS) : "burning all the way";
+  $("vs").innerHTML = `Starts at ${fG(m.a0)}, ends at ${fG(m.a1)} · top speed ${fV(m.vPeak)} · engine thrust-to-weight ${sig(R.tw)} · ${sig(R.sp / 1000)} kW/kg · start mass ${fKg(m.m0)}, payload ${pct(m.frac)}`;
+}
+function render() {
+  if (!R.error) {
+    if (st.isp != null && st.isp > R.E.ispMax) st.isp = null; else if (st.isp != null && st.isp < R.E.ispLo * 0.999) { st.isp = R.E.ispLo; solve(); }
+    $("isp").value = st.isp == null ? 1000 : clampT(ispMap(), st.isp); $("ispO").textContent = fIsp(R.isp);
+    $("ispHint").textContent = st.isp == null ? "At the top of the range: no added propellant. Slide left to add some for more thrust." : `${sig(R.E.ispLo)}–${sig(R.E.ispMax)} s here; the top end is set by the fuel and burn-up.`;
+    $("profHint").textContent = st.profile === "torch" ? (R.mission.coasting ? "Not possible at this mass ratio, so it coasts in the middle." : `Uses ${fV(R.mission.dv)} of Δv` + (st.stop ? ", turning around half-way." : ".")) : R.mission.coasting ? (R.mission.dv < st.dv * 0.99 ? `The mass ratio limit allows only ${fV(R.mission.dv)}.` : "") : `Only ${fV(R.mission.dv)} fits before arriving.`;
+    if (st.sizeBy === "power") $("thr").value = clampT(MAP.thr, st.thrust); else $("pow").value = clampT(MAP.pow, st.power);
+  }
+  $("thrO").textContent = fN(st.thrust); $("powO").textContent = fW(st.power); $("payO").textContent = fKg(st.payload); $("dvO").textContent = fV(st.dv);
+  for (const c of ADVC) { if ($(c.id + "C").hidden) continue; const v = st.adv[c.id] ?? (R.error ? NaN : c.def(R, st)); $(c.id + "O").textContent = isF(v) ? c.fmt(v) : "–"; if (isF(v)) $(c.id).value = clampT(c.m, v); }
+  readouts(); drawSchem(); drawEnergy(); drawTI(); drawTD(); drawScale(); drawMass(); drawTables(); drawCompareSoon();
+}
+let raf = 0;
+function schedule(e) {
+  if (e && ["saveName", "saveBtn", "importFile"].includes(e.target?.id)) return;
+  if (e) readControls(e);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { solve(); render(); try { localStorage.setItem("tre-state", JSON.stringify(st)); } catch (_) {} });
+}
+
+// ---------- validation ----------
+function fillValidation() {
+  const b = (id, o = {}) => ({ ...design(fromDrive(id)), ...o }), eng = (id, P, isp, adv = {}) => M.engine(b(id, { isp, adv }), P), ev = (id, o) => M.evaluate(b(id, o));
+  const S = "sets a constant", K = "check", N = v => fN(v), I = v => fIsp(v), mt = v => fKg(v);
+  const fdr = g => Math.sqrt(2 * eng("mif", g * 3e6, 3000, { gain: g, ncap: 0.98 }).jet / 0.365) / G0;
+  const d2 = { sizeBy: "power", power: 7.895e9, payload: 1.72e5, profile: "torch", stop: true }, dd = ev("daedalus", { thrust: 7.54e6, payload: 4.48e6, dist: DESTS.barnard.m, stop: false, profile: "coast", dv: 0.0712 * C, isp: null });
+  const ff = ev("fsz", { isp: null, thrust: 6e5, payload: 1.5e5, dist: 4.37 * LY, stop: true, profile: "coast", dv: 1.2e7 * Math.log(23550 / 2550) });
+  const rows = [
+    ["Fission fragment, 1 GW", "Thrust at 527,000 s", S, eng("ffre", 1e9, null).T, 43, N], ["Fragment with afterburner, 2.5 GW", "Thrust at 32,000 s", S, eng("ffre-ab", 2.5e9, 32000).T, 4651, N],
+    ["Nuclear salt water, 20%", "Isp from 0.1% burn-up", K, eng("nswr", 1e9, null).isp, 6728, I], ["Nuclear salt water, 90%", "Isp from 90% burn-up", K, eng("nswr-hi", 1e9, null).isp, 479103, I],
+    ["Discovery II, Jupiter", "Thrust at 7.9 GW, 35,435 s", S, eng("st", 7.895e9, 35435).T, 27800, N], ["Discovery II, Saturn", "Thrust at 7.9 GW, 47,205 s", K, eng("st", 7.895e9, 47205).T, 20862, N],
+    ["Discovery II, Jupiter", "Trip time, 172 t payload", K, ev("st", { ...d2, isp: 35435, dist: DESTS.jupiter.m }).mission.tE, 118 * DAY, fT], ["Discovery II, Jupiter", "Start mass", K, ev("st", { ...d2, isp: 35435, dist: DESTS.jupiter.m }).mission.m0, 1.69e6, mt],
+    ["VISTA, 225 GW", "Thrust at 16,300 s", K, eng("vista", 225e9, 16315).T, 2.4e5, N], ["Direct Fusion Drive", "Thrust per MW at 10,000 s (study: 2.5–5)", S, eng("frc", 1e6, 10000).T, 3.75, N],
+    ["Daedalus, first stage", "Isp from 17.5% burn-up", S, eng("daedalus", 4e13, null).isp, 1.0809e6, I], ["Daedalus, second stage", "Isp from 13.3% burn-up", K, eng("daedalus", 4e13, null, { burn: 0.133 }).isp, 939150, I],
+    ["Daedalus, first stage", "Burn time to 7.1% of light speed", K, dd.mission.burnS, 2.05 * YEAR, fT],
+    ["Fusion Driven Rocket, gain 20", "Isp, 0.365 kg liner", K, fdr(20), 1606, I], ["Fusion Driven Rocket, gain 40", "Isp, 0.365 kg liner", S, fdr(40), 2435, I], ["Fusion Driven Rocket, gain 200", "Isp, 0.365 kg liner", K, fdr(200), 5722, I],
+    ["Icarus Firefly", "Exhaust as Isp, 12,000 km/s", S, ff.isp, 1.2237e6, I], ["Icarus Firefly", "Radiator mass", S, ff.mass.parts.Radiators, 1.6e6, mt], ["Icarus Firefly", "Trip to Alpha Centauri, stopping", K, ff.mission.tE, 100 * YEAR, fT], ["Icarus Firefly", "Start mass at its mass ratio", K, ff.mission.m0, 2.355e7, mt],
+    ["Halyard, light-ion driver", "Exhaust as Isp, 8,300 km/s", S, eng("ionicf", 1.82e13, null).isp, 846400, I], ["MagOrion", "Lowest Isp, with 1960s Orion charges (study: 15,000–45,000 s)", K, eng("magorion", 1e12, null).isp, 15000, I],
+    ["Valkyrie, 0.92 c and stop", "Mass ratio", K, Math.exp(2 * Math.atanh(0.92) * C / eng("valkyrie", 1e14, null).w), 22, v => sig(v)],
+    ["Orion, 10 m", "Isp", S, eng("orion", 1e12, null).isp, 3354, I], ["Orion 'battleship', 80 MN", "Engine mass", K, ev("orion", { thrust: 8e7 }).mass.engine, 1.7e6, mt], ["Orion advanced, 400 MN", "Engine mass", K, ev("orion-tn", { thrust: 4e8 }).mass.engine, 3.25e6, mt],
+  ];
+  $("val").innerHTML = rows.map(([n, q, u, a, p, f]) => { const d = 100 * (a / p - 1); return `<tr><td>${esc(n)}</td><td>${esc(q)}</td><td>${u}</td><td class="n">${f(a)}</td><td class="n">${f(p)}</td><td class="n${Math.abs(d) > 15 ? " bad" : ""}">${d > 300 ? "× " + sig(a / p) : (d > 0 ? "+" : "") + d.toFixed(1) + "%"}</td></tr>`; }).join("");
+}
+
+// ---------- saved designs ----------
+const store = { ref: null, items: [], local: [], downloads: null, storageOK: true };
+const LKEY = "tre-designs";
+const readLocal = () => { try { const a = JSON.parse(localStorage.getItem(LKEY) ?? "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+const writeLocal = a => { try { localStorage.setItem(LKEY, JSON.stringify(a)); return true; } catch (_) { return false; } };
+const msg = t => { $("saveMsg").textContent = t; };
+async function putDesign(name, state, sum, savedAt = new Date().toISOString()) {
+  const body = { kind: "design", name: String(name).slice(0, 80), savedAt, state: JSON.parse(JSON.stringify(state)), summary: sum };
+  if (store.ref) {
+    const same = store.items.find(i => i.source === "db" && i.name === body.name);
+    for (let k = 0; k < 2; k++) { try { await store.ref.doc(same?.id ?? ("d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))).set(body); return "db"; }
+      catch (e) { if (e?.code !== "unavailable") break; await new Promise(r => setTimeout(r, 600 + 600 * Math.random())); } }
+  }
+  const a = store.storageOK ? readLocal() : store.local.slice(), i = a.findIndex(x => x.name === body.name);
+  if (i >= 0) a[i] = { ...body, id: a[i].id }; else a.push({ ...body, id: "l" + Date.now().toString(36) });
+  store.local = a; store.storageOK = writeLocal(a); renderSaved();
+  return store.storageOK ? "local" : "session";
+}
+function allItems() { return [...store.items, ...store.local.map(x => ({ ...x, source: "local" }))].sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt))); }
+async function exportFile(name, payload) {
+  const text = JSON.stringify(payload, null, 1), file = name.replace(/[^\w.-]+/g, "_").slice(0, 60) + ".json";
+  if (store.downloads) { try { await store.downloads.save({ filename: file, data: text }); msg(`Exported ${file}.`); return; } catch (_) {} }
+  if (!window.claude) {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = file;
+          document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); msg(`Exported ${file}.`); return; } catch (_) {} }
+  try { await navigator.clipboard.writeText(text); msg("Downloads aren't available here, so the design JSON was copied to the clipboard."); }
+  catch (_) { msg("Couldn't export from this view."); }
+}
+async function onSavedClick(e) {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const it = allItems().find(x => x.id === b.dataset.id && x.source === b.dataset.src); if (!it) return;
+  if (b.dataset.act === "load") {
+    if (!validState(it.state)) { msg("That design couldn't be read."); return; }
+    st = { ...adopt(it.state), preset: "" }; writeControls(); schedule(); msg(`Loaded “${it.name}”.`);
+    $("controls").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (b.dataset.act === "export") {
+    await exportFile(it.name, { kind: "torch-rocket-explorer-design", version: 1, name: it.name, savedAt: it.savedAt, state: it.state, summary: it.summary });
+  } else if (b.dataset.act === "del") {
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirm"; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ""; b.textContent = "Delete"; } }, 3000); return; }
+    if (it.source === "db") { try { await store.ref.doc(it.id).delete(); } catch (_) { msg("Couldn't delete that design."); return; } }
+    else { store.local = store.local.filter(x => x.id !== it.id); writeLocal(store.local); renderSaved(); }
+    msg(`Deleted “${it.name}”.`);
+  }
+}
+async function onImport(e) {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch (_) { msg("That file isn't valid JSON."); return; }
+  const list = Array.isArray(data?.designs) ? data.designs : [data];
+  let n = 0;
+  for (const x of list) { if (!validState(x?.state)) continue; try { await putDesign(String(x.name ?? "Imported design"), x.state, x.summary ?? {}, x.savedAt ?? new Date().toISOString()); n++; } catch (_) {} }
+  msg(n ? `Imported ${n} design${n > 1 ? "s" : ""}.` : "No designs in that file could be read.");
+}
+async function initStore() {
+  store.local = readLocal(); renderSaved();
+  const local = window.claude ? "Designs are saved in this browser only." : "Designs are saved on this computer, in this browser. Use Export to keep a copy or move them elsewhere.";
+  const c = window.claude;
+  if (!c?.use) { $("storeNote").textContent = local; return; }
+  try {
+    const [db, user, dl] = await Promise.all([c.use("db"), c.use("user"), c.use("downloads")]);
+    store.downloads = dl;
+    const uid = db && user ? await user.id() : null;
+    if (!db || !uid) { $("storeNote").textContent = local + " Sign in to claude.ai to keep them with your account."; return; }
+    store.ref = db.collection("data/users/" + uid);
+    $("storeNote").textContent = "Loading your saved designs…";
+    const timer = setTimeout(() => { $("storeNote").textContent = "Your saved designs can't be reached yet; new saves will still be kept."; }, 10000);
+    store.unsub = store.ref.onSnapshot(snap => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      store.items = snap.docs.map(d => ({ id: d.id, source: "db", ...(d.data() ?? {}) })).filter(x => x.kind === "design");
+      if (!snap.metadata.fromCache) $("storeNote").textContent = "Saved to your account: private to you and available on any device where you open this page.";
+      renderSaved();
+    }, () => { clearTimeout(timer); store.ref = null; $("storeNote").textContent = local; renderSaved(); });
+  } catch (_) { $("storeNote").textContent = local; }
+}
+
+
+function summary() { return { drive: st.drive, fuel: st.fuel, isp: R?.isp ?? null, thrust: R?.thrust ?? null, trip: R?.mission?.tE ?? null, dest: st.dest }; }
+const DN = k => Object.hasOwn(DRIVES, k ?? "") ? DRIVES[k].short : "", FN = k => Object.hasOwn(FUELS, k ?? "") ? k : "", PN = k => Object.hasOwn(DESTS, k ?? "") ? DESTS[k].label.split(",")[0] : "";
+async function saveCurrent() {
+  const name = $("saveName").value.trim() || `${DRIVES[st.drive].short}, ${R.error ? "" : fIsp(R.isp) + ", "}${fN(st.thrust)}, ${PN(st.dest)}`;
+  $("saveBtn").disabled = true; const existed = allItems().some(i => i.name === name.slice(0, 80));
+  try { const w = await putDesign(name, st, summary()); msg(`${existed ? "Updated" : "Saved"} “${name}”${w === "db" ? " in your account" : w === "session" ? " for this session only: this browser blocks storage for local files, so use Export to keep it" : window.claude ? " in this browser" : " on this computer"}.`); $("saveName").value = ""; }
+  catch (e) { msg("Could not save: " + (e?.message ?? "unknown error")); }
+  $("saveBtn").disabled = false;
+}
+function renderSaved() {
+  const items = allItems();
+  if (!items.length) { $("saved").innerHTML = `<tr><td colspan="7" class="cap">No saved designs yet. Name the current design in the controls column and press Save.</td></tr>`; return; }
+  $("saved").innerHTML = items.map(it => { const q = it.summary ?? {}, date = new Date(it.savedAt), act = (a, t) => `<button type="button" data-act="${a}" data-id="${esc(it.id)}" data-src="${it.source}">${t}</button>`;
+    return `<tr><td data-l="Name"><b>${esc(it.name)}</b>${it.source === "local" ? ` <span class="cap">(${window.claude ? "this browser" : "this computer"})</span>` : ""}</td><td data-l="Drive and fuel">${esc(DN(q.drive))}, ${esc(FN(q.fuel))}</td><td data-l="Isp" class="n">${q.isp != null ? fIsp(+q.isp) : "–"}</td><td data-l="Thrust" class="n">${q.thrust != null ? fN(+q.thrust) : "–"}</td><td data-l="Trip" class="n">${q.trip != null ? fT(+q.trip) + " to " + esc(PN(q.dest)) : "–"}</td><td data-l="Saved">${isNaN(date) ? "" : esc(date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}</td><td data-l=""><div class="acts">${act("load", "Load")}${act("export", "Export")}${act("del", "Delete")}</div></td></tr>`; }).join("");
+}
+
+// ---------- start ----------
+const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`, groups = {};
+for (const [id, d] of Object.entries(DRIVES)) (groups[d.group] ??= []).push(opt(id, d.label));
+$("drive").innerHTML = Object.entries(groups).map(([g, a]) => `<optgroup label="${esc(g)}">${a.join("")}</optgroup>`).join("");
+$("dest").innerHTML = Object.entries(DESTS).map(([k, d]) => opt(k, `${d.label} (${fM(d.m)})`)).join("");
+$("preset").innerHTML = opt("", "Custom design") + Object.keys(groups).map(g => `<optgroup label="${esc(g)}">${PRESETS.filter(p => !p.ship && DRIVES[p.drive].group === g).map(p => opt(p.name, p.name)).join("")}</optgroup>`).join("") + `<optgroup label="What a true torch ship takes">${PRESETS.filter(p => p.ship === true).map(p => opt(p.name, p.name)).join("")}</optgroup>` + ["Worldship", "Fictional ships", "Personal work"].map(g => `<optgroup label="${g}">${PRESETS.filter(p => p.ship === g).map(p => opt(p.name, p.name)).join("")}</optgroup>`).join("");
+let saved = null; try { saved = JSON.parse(localStorage.getItem("tre-state")); } catch (_) {}
+let hp = null; try { hp = new URLSearchParams(location.hash.slice(1)).get("preset"); } catch (_) {}
+const linked = PRESETS.find(p => p.name === hp);
+st = linked ? fromPreset(linked) : validState(saved) ? adopt(saved) : fromPreset(PRESETS.find(p => p.drive === "st"));
+if (!PRESETS.some(p => p.name === st.preset)) st.preset = "";
+writeControls();
+$("controls").addEventListener("input", schedule);
+$("preset").addEventListener("change", () => { const p = PRESETS.find(q => q.name === $("preset").value); if (p) st = fromPreset(p); else st.preset = ""; writeControls(); schedule(); });
+let lastPreset = PRESETS.find(p => p.name === st.preset) ?? null;
+$("preset").addEventListener("change", () => { lastPreset = PRESETS.find(p => p.name === $("preset").value) ?? lastPreset; });
+$("drive").addEventListener("change", () => { lastPreset = null; });
+$("reset").addEventListener("click", () => { const p = lastPreset ?? PRESETS.find(q => q.drive === st.drive); st = fromPreset(p); writeControls(); schedule(); });
+const ro = new ResizeObserver(() => { if (R) { drawSchem(); if (!R.error) { drawTI(); drawTD(); drawScale(); } } }); for (const i of ["schem", "tiC", "tdC", "scC"]) ro.observe($(i));
+$("saveBtn").addEventListener("click", saveCurrent); $("saveName").addEventListener("keydown", e => { if (e.key === "Enter") saveCurrent(); });
+$("saved").addEventListener("click", onSavedClick); $("importFile").addEventListener("change", onImport);
+$("exportAll").addEventListener("click", () => { const it = allItems(); if (!it.length) { msg("Nothing saved yet."); return; } exportFile("torch-rocket-designs", { kind: "torch-rocket-explorer-designs", version: 1, designs: it.map(x => ({ name: x.name, savedAt: x.savedAt, state: x.state, summary: x.summary })) }); });
+schedule(); setTimeout(fillValidation, 50); initStore();
+}
+</script>
+</body>
+</html>
